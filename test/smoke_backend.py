@@ -1,0 +1,53 @@
+from pathlib import Path
+import sys
+import shutil
+import time
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from backend.events import EventBus
+from backend.orchestrator import Orchestrator
+from backend.providers import ProviderGateway
+from backend.sandbox import SandboxManager
+from backend.storage import FileStorage
+
+
+def main() -> None:
+    root = ROOT / "runtime" / "smoke"
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True, exist_ok=True)
+
+    storage = FileStorage(root / "tasks", root / "runs")
+    sandbox = SandboxManager(root / "workspaces")
+    providers = ProviderGateway()
+    events = EventBus()
+    orchestrator = Orchestrator(storage, providers, sandbox, events)
+
+    storage.init()
+    sandbox.init()
+
+    task = storage.create_task(
+        {
+            "title": "Track agent framework updates",
+            "goal": "Compare a new framework candidate against the current stack.",
+            "riskLevel": "low",
+            "preferredProvider": "mock",
+        }
+    )
+    run = orchestrator.start_run(task["id"], "mock", "restricted")
+
+    while True:
+        latest = storage.get_run(run["id"])
+        if latest and latest["status"] == "completed":
+            assert latest["decision"] == "needs_human_review"
+            assert len(latest["artifacts"]) == 2
+            print("Python backend smoke test passed.")
+            return
+        time.sleep(0.05)
+
+
+if __name__ == "__main__":
+    main()

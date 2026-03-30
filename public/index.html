@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI-Help MVP</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <p class="eyebrow">AI-Help MVP</p>
+        <h1>精简版自主迭代控制台</h1>
+        <p class="lede">先把任务、模型网关、受限沙箱和实验闭环跑通，再逐步放大能力边界。</p>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>新建任务</h2>
+          <form id="task-form">
+            <label>
+              标题
+              <input name="title" placeholder="例如：追踪最新 Agent 框架" required />
+            </label>
+            <label>
+              目标
+              <textarea name="goal" rows="4" placeholder="描述这次希望系统完成的实验目标" required></textarea>
+            </label>
+            <label>
+              风险等级
+              <select name="riskLevel">
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </label>
+            <label>
+              提供商
+              <select name="preferredProvider" id="provider-select"></select>
+            </label>
+            <label>
+              备注
+              <textarea name="notes" rows="3" placeholder="可选补充说明"></textarea>
+            </label>
+            <button type="submit">创建任务</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>系统概览</h2>
+          <div id="stats" class="stats"></div>
+          <div class="mini-columns">
+            <div>
+              <h3>Provider</h3>
+              <ul id="provider-list" class="stack"></ul>
+            </div>
+            <div>
+              <h3>Sandbox</h3>
+              <ul id="profile-list" class="stack"></ul>
+            </div>
+            <div>
+              <h3>Skills</h3>
+              <ul id="skill-list" class="stack"></ul>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid single">
+        <article class="card">
+          <div class="section-head">
+            <h2>任务队列</h2>
+            <button id="refresh-button" type="button">刷新</button>
+          </div>
+          <div id="tasks" class="list"></div>
+        </article>
+      </section>
+
+      <section class="grid single">
+        <article class="card">
+          <h2>最近运行</h2>
+          <div id="runs" class="list"></div>
+        </article>
+      </section>
+
+      <section class="grid single">
+        <article class="card">
+          <h2>运行日志</h2>
+          <p class="lede-small">点击任意运行记录后，这里会实时展示 Python 后端推送的阶段日志。</p>
+          <pre id="log-output">还没有选中的运行。</pre>
+        </article>
+      </section>
+    </main>
+
+    <template id="task-template">
+      <div class="list-item">
+        <div>
+          <strong data-field="title"></strong>
+          <p data-field="goal"></p>
+          <small data-field="meta"></small>
+        </div>
+        <div class="actions">
+          <button type="button" data-action="run">运行</button>
+        </div>
+      </div>
+    </template>
+
+    <template id="run-template">
+      <div class="list-item run-item">
+        <div>
+          <strong data-field="title"></strong>
+          <p data-field="decision"></p>
+          <small data-field="meta"></small>
+        </div>
+        <div class="run-actions">
+          <button type="button" data-action="logs">查看日志</button>
+          <details>
+            <summary>查看阶段</summary>
+            <pre data-field="stages"></pre>
+          </details>
+        </div>
+      </div>
+    </template>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

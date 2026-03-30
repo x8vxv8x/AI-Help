@@ -1,0 +1,207 @@
+const taskForm = document.querySelector("#task-form");
+const refreshButton = document.querySelector("#refresh-button");
+const providerSelect = document.querySelector("#provider-select");
+const statsRoot = document.querySelector("#stats");
+const tasksRoot = document.querySelector("#tasks");
+const runsRoot = document.querySelector("#runs");
+const providerList = document.querySelector("#provider-list");
+const profileList = document.querySelector("#profile-list");
+const skillList = document.querySelector("#skill-list");
+const logOutput = document.querySelector("#log-output");
+const taskTemplate = document.querySelector("#task-template");
+const runTemplate = document.querySelector("#run-template");
+let activeLogStream = null;
+
+async function request(url, options = {}) {
+  const response = await fetch(url, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(error.error ?? "Request failed");
+  }
+
+  return response.json();
+}
+
+function renderStats(tasks, runs) {
+  const reviewing = runs.filter((run) => run.decision === "needs_human_review").length;
+  const archived = runs.filter((run) => run.decision === "archive").length;
+  const queued = tasks.filter((task) => task.status === "queued").length;
+
+  statsRoot.innerHTML = "";
+  [
+    ["任务总数", tasks.length],
+    ["待运行", queued],
+    ["待人工复核", reviewing],
+    ["归档", archived],
+  ].forEach(([label, value]) => {
+    const card = document.createElement("div");
+    card.className = "stat";
+    card.innerHTML = `<strong>${value}</strong><span>${label}</span>`;
+    statsRoot.append(card);
+  });
+}
+
+function renderProviders(providers) {
+  providerSelect.innerHTML = "";
+  providerList.innerHTML = "";
+
+  providers.forEach((provider) => {
+    const option = document.createElement("option");
+    option.value = provider.id;
+    option.textContent = `${provider.label} (${provider.configured ? "configured" : "mock fallback"})`;
+    providerSelect.append(option);
+
+    const item = document.createElement("li");
+    item.innerHTML = `
+      <strong>${provider.label}</strong>
+      <div class="status">${provider.model}</div>
+      <p>${provider.configured ? "已配置" : "未配置，将自动回退到 mock。"}</p>
+    `;
+    providerList.append(item);
+  });
+}
+
+function renderProfiles(profiles) {
+  profileList.innerHTML = "";
+  profiles.forEach((profile) => {
+    const item = document.createElement("li");
+    item.innerHTML = `
+      <strong>${profile.label}</strong>
+      <p>${profile.description}</p>
+      <small>${profile.network} / ${profile.writes ? "writable" : "read-only"}</small>
+    `;
+    profileList.append(item);
+  });
+}
+
+function renderSkills(skills) {
+  skillList.innerHTML = "";
+  skills.forEach((skill) => {
+    const item = document.createElement("li");
+    item.innerHTML = `
+      <strong>${skill.name}</strong>
+      <p>${skill.description}</p>
+      <small>${skill.permissionLevel}</small>
+    `;
+    skillList.append(item);
+  });
+}
+
+function renderTasks(tasks) {
+  tasksRoot.innerHTML = "";
+  if (tasks.length === 0) {
+    tasksRoot.innerHTML = "<p>还没有任务，先创建一个实验目标。</p>";
+    return;
+  }
+
+  tasks.forEach((task) => {
+    const node = taskTemplate.content.firstElementChild.cloneNode(true);
+    node.querySelector('[data-field="title"]').textContent = task.title;
+    node.querySelector('[data-field="goal"]').textContent = task.goal;
+    node.querySelector('[data-field="meta"]').textContent = `${task.riskLevel} risk · ${task.status} · provider ${task.preferredProvider}`;
+    node.querySelector('[data-action="run"]').addEventListener("click", async () => {
+      await request("/api/runs", {
+        method: "POST",
+        body: JSON.stringify({
+          taskId: task.id,
+          providerId: task.preferredProvider,
+          profileId: "restricted",
+        }),
+      });
+      await loadDashboard();
+    });
+    tasksRoot.append(node);
+  });
+}
+
+function renderRuns(runs, tasks) {
+  runsRoot.innerHTML = "";
+  if (runs.length === 0) {
+    runsRoot.innerHTML = "<p>还没有运行记录。</p>";
+    return;
+  }
+
+  runs.forEach((run) => {
+    const task = tasks.find((item) => item.id === run.taskId);
+    const node = runTemplate.content.firstElementChild.cloneNode(true);
+    node.querySelector('[data-field="title"]').textContent = task?.title ?? run.taskId;
+    node.querySelector('[data-field="decision"]').textContent = run.decision ?? "running";
+    node.querySelector('[data-field="meta"]').textContent = `${run.providerId} · ${run.profileId} · ${new Date(run.updatedAt).toLocaleString()}`;
+    node.querySelector('[data-field="stages"]').textContent = JSON.stringify(run.stages, null, 2);
+    node.querySelector('[data-action="logs"]').addEventListener("click", () => {
+      openLogStream(run.id);
+    });
+    runsRoot.append(node);
+  });
+}
+
+function appendLogLine(entry) {
+  const line = `[${new Date(entry.timestamp).toLocaleTimeString()}] ${entry.stage}: ${entry.message}`;
+  if (logOutput.textContent.includes("还没有选中的运行。")) {
+    logOutput.textContent = line;
+    return;
+  }
+  logOutput.textContent += `\n${line}`;
+  logOutput.scrollTop = logOutput.scrollHeight;
+}
+
+async function openLogStream(runId) {
+  if (activeLogStream) {
+    activeLogStream.close();
+  }
+
+  const run = await request(`/api/runs/${runId}`);
+  logOutput.textContent = "";
+  (run.logs ?? []).forEach((entry) => appendLogLine(entry));
+
+  activeLogStream = new EventSource(`/api/runs/${runId}/events`);
+  activeLogStream.onmessage = (event) => {
+    const entry = JSON.parse(event.data);
+    appendLogLine(entry);
+    if (entry.final) {
+      activeLogStream.close();
+      activeLogStream = null;
+      loadDashboard().catch(() => {});
+    }
+  };
+  activeLogStream.onerror = () => {
+    if (activeLogStream) {
+      activeLogStream.close();
+      activeLogStream = null;
+    }
+  };
+}
+
+async function loadDashboard() {
+  const data = await request("/api/dashboard");
+  renderStats(data.tasks, data.runs);
+  renderProviders(data.providers);
+  renderProfiles(data.profiles);
+  renderSkills(data.skills);
+  renderTasks(data.tasks);
+  renderRuns(data.runs, data.tasks);
+}
+
+taskForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const formData = new FormData(taskForm);
+  const payload = Object.fromEntries(formData.entries());
+  await request("/api/tasks", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  taskForm.reset();
+  await loadDashboard();
+});
+
+refreshButton.addEventListener("click", () => loadDashboard());
+
+loadDashboard().catch((error) => {
+  runsRoot.innerHTML = `<p class="danger">${error.message}</p>`;
+});
