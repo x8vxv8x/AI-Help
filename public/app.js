@@ -1,13 +1,16 @@
 const taskForm = document.querySelector("#task-form");
 const refreshButton = document.querySelector("#refresh-button");
 const providerSelect = document.querySelector("#provider-select");
+const intelForm = document.querySelector("#intel-form");
 const statsRoot = document.querySelector("#stats");
+const intelRoot = document.querySelector("#intel");
 const tasksRoot = document.querySelector("#tasks");
 const runsRoot = document.querySelector("#runs");
 const providerList = document.querySelector("#provider-list");
 const profileList = document.querySelector("#profile-list");
 const skillList = document.querySelector("#skill-list");
 const logOutput = document.querySelector("#log-output");
+const intelTemplate = document.querySelector("#intel-template");
 const taskTemplate = document.querySelector("#task-template");
 const runTemplate = document.querySelector("#run-template");
 let activeLogStream = null;
@@ -28,13 +31,14 @@ async function request(url, options = {}) {
   return response.json();
 }
 
-function renderStats(tasks, runs) {
+function renderStats(intel, tasks, runs) {
   const reviewing = runs.filter((run) => run.decision === "needs_human_review").length;
   const archived = runs.filter((run) => run.decision === "archive").length;
   const queued = tasks.filter((task) => task.status === "queued").length;
 
   statsRoot.innerHTML = "";
   [
+    ["情报事件", intel.length],
     ["任务总数", tasks.length],
     ["待运行", queued],
     ["待人工复核", reviewing],
@@ -54,7 +58,7 @@ function renderProviders(providers) {
   providers.forEach((provider) => {
     const option = document.createElement("option");
     option.value = provider.id;
-    option.textContent = `${provider.label} (${provider.configured ? "configured" : "mock fallback"})`;
+    option.textContent = `${provider.label} (${provider.configured ? "已配置" : "回退到模拟"})`;
     providerSelect.append(option);
 
     const item = document.createElement("li");
@@ -74,7 +78,7 @@ function renderProfiles(profiles) {
     item.innerHTML = `
       <strong>${profile.label}</strong>
       <p>${profile.description}</p>
-      <small>${profile.network} / ${profile.writes ? "writable" : "read-only"}</small>
+      <small>${profile.network} / ${profile.writes ? "可写" : "只读"}</small>
     `;
     profileList.append(item);
   });
@@ -93,6 +97,36 @@ function renderSkills(skills) {
   });
 }
 
+function renderIntel(intel) {
+  intelRoot.innerHTML = "";
+  if (intel.length === 0) {
+    intelRoot.innerHTML = "<p>还没有情报事件，可以先手动录入几条关注方向。</p>";
+    return;
+  }
+
+  intel.forEach((item) => {
+    const node = intelTemplate.content.firstElementChild.cloneNode(true);
+    node.querySelector('[data-field="title"]').textContent = item.title;
+    node.querySelector('[data-field="summary"]').textContent = item.summary;
+    node.querySelector('[data-field="meta"]').textContent = `${item.category} · ${item.relevance}相关 · ${item.status} · ${item.source}`;
+
+    const button = node.querySelector('[data-action="promote"]');
+    if (item.status === "promoted") {
+      button.disabled = true;
+      button.textContent = "已转任务";
+    } else {
+      button.addEventListener("click", async () => {
+        await request(`/api/intel/${item.id}/promote`, {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+        await loadDashboard();
+      });
+    }
+    intelRoot.append(node);
+  });
+}
+
 function renderTasks(tasks) {
   tasksRoot.innerHTML = "";
   if (tasks.length === 0) {
@@ -104,7 +138,7 @@ function renderTasks(tasks) {
     const node = taskTemplate.content.firstElementChild.cloneNode(true);
     node.querySelector('[data-field="title"]').textContent = task.title;
     node.querySelector('[data-field="goal"]').textContent = task.goal;
-    node.querySelector('[data-field="meta"]').textContent = `${task.riskLevel} risk · ${task.status} · provider ${task.preferredProvider}`;
+    node.querySelector('[data-field="meta"]').textContent = `${task.riskLevel} 风险 · ${task.status} · 提供商 ${task.preferredProvider}`;
     node.querySelector('[data-action="run"]').addEventListener("click", async () => {
       await request("/api/runs", {
         method: "POST",
@@ -131,7 +165,7 @@ function renderRuns(runs, tasks) {
     const task = tasks.find((item) => item.id === run.taskId);
     const node = runTemplate.content.firstElementChild.cloneNode(true);
     node.querySelector('[data-field="title"]').textContent = task?.title ?? run.taskId;
-    node.querySelector('[data-field="decision"]').textContent = run.decision ?? "running";
+    node.querySelector('[data-field="decision"]').textContent = run.decision ?? "运行中";
     node.querySelector('[data-field="meta"]').textContent = `${run.providerId} · ${run.profileId} · ${new Date(run.updatedAt).toLocaleString()}`;
     node.querySelector('[data-field="stages"]').textContent = JSON.stringify(run.stages, null, 2);
     node.querySelector('[data-action="logs"]').addEventListener("click", () => {
@@ -180,7 +214,8 @@ async function openLogStream(runId) {
 
 async function loadDashboard() {
   const data = await request("/api/dashboard");
-  renderStats(data.tasks, data.runs);
+  renderStats(data.intel, data.tasks, data.runs);
+  renderIntel(data.intel);
   renderProviders(data.providers);
   renderProfiles(data.profiles);
   renderSkills(data.skills);
@@ -197,6 +232,18 @@ taskForm.addEventListener("submit", async (event) => {
     body: JSON.stringify(payload),
   });
   taskForm.reset();
+  await loadDashboard();
+});
+
+intelForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const formData = new FormData(intelForm);
+  const payload = Object.fromEntries(formData.entries());
+  await request("/api/intel", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  intelForm.reset();
   await loadDashboard();
 });
 

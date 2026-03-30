@@ -7,6 +7,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 TASKS_DIR = DATA_DIR / "tasks"
 RUNS_DIR = DATA_DIR / "runs"
+INTEL_DIR = DATA_DIR / "intel"
 RUNTIME_DIR = ROOT_DIR / "runtime"
 WORKSPACES_DIR = RUNTIME_DIR / "workspaces"
 PUBLIC_DIR = ROOT_DIR / "public"
@@ -17,36 +18,36 @@ PORT = int(os.getenv("PORT", "8000"))
 SANDBOX_PROFILES = {
     "read_only": {
         "id": "read_only",
-        "label": "Read Only",
-        "description": "Can inspect runtime details and list workspace content.",
+        "label": "只读",
+        "description": "只能查看运行时信息和工作区内容。",
         "allowed_actions": ["inspect_python_runtime", "list_workspace"],
-        "network": "disabled",
+        "network": "禁网",
         "writes": False,
     },
     "restricted": {
         "id": "restricted",
-        "label": "Restricted",
-        "description": "Can inspect runtime metadata and write experiment notes in its workspace.",
+        "label": "受限执行",
+        "description": "可以读取运行时元数据，并在自己的工作区内写实验记录。",
         "allowed_actions": [
             "inspect_python_runtime",
             "inspect_project_runtime",
             "list_workspace",
             "write_experiment_note",
         ],
-        "network": "allowlist",
+        "network": "白名单联网",
         "writes": True,
     },
     "approved": {
         "id": "approved",
-        "label": "Approved",
-        "description": "Reserved for future high-trust flows and human-approved execution.",
+        "label": "审批执行",
+        "description": "为后续高信任度和人工审批后的操作预留。",
         "allowed_actions": [
             "inspect_python_runtime",
             "inspect_project_runtime",
             "list_workspace",
             "write_experiment_note",
         ],
-        "network": "approval_required",
+        "network": "需审批联网",
         "writes": True,
     },
 }
@@ -54,37 +55,37 @@ SANDBOX_PROFILES = {
 SKILLS = [
     {
         "id": "fetch_release_notes",
-        "name": "Fetch Release Notes",
+        "name": "抓取发布说明",
         "category": "intel",
-        "description": "Collect release metadata from allowlisted sources.",
+        "description": "从白名单来源收集版本发布信息。",
         "permissionLevel": "read_only",
     },
     {
         "id": "fetch_official_docs",
-        "name": "Fetch Official Docs",
+        "name": "抓取官方文档",
         "category": "intel",
-        "description": "Capture official documentation updates for comparison.",
+        "description": "获取官方文档更新，供后续比对。",
         "permissionLevel": "read_only",
     },
     {
         "id": "create_experiment_workspace",
-        "name": "Create Experiment Workspace",
+        "name": "创建实验工作区",
         "category": "sandbox",
-        "description": "Prepare an isolated workspace for implementation trials.",
+        "description": "为实现试验准备独立工作区。",
         "permissionLevel": "restricted",
     },
     {
         "id": "run_sandbox_probe",
-        "name": "Run Sandbox Probe",
+        "name": "运行沙箱探针",
         "category": "sandbox",
-        "description": "Execute safe runtime checks inside the selected sandbox profile.",
+        "description": "在选定沙箱内执行安全探测。",
         "permissionLevel": "restricted",
     },
     {
         "id": "generate_comparison_report",
-        "name": "Generate Comparison Report",
+        "name": "生成对比报告",
         "category": "verification",
-        "description": "Summarize tradeoffs between current and candidate approaches.",
+        "description": "汇总当前方案与候选方案的差异。",
         "permissionLevel": "read_only",
     },
 ]
@@ -92,7 +93,7 @@ SKILLS = [
 PROVIDER_CATALOG = [
     {
         "id": "mock",
-        "label": "Offline Mock",
+        "label": "离线模拟",
         "type": "mock",
         "model": "local-simulator",
         "envKey": None,
@@ -123,10 +124,29 @@ PROVIDER_CATALOG = [
     },
     {
         "id": "openai_compatible",
-        "label": "OpenAI Compatible",
+        "label": "兼容 OpenAI",
         "type": "openai-compatible",
         "model": os.getenv("OPENAI_COMPATIBLE_MODEL", "custom-model"),
         "envKey": "OPENAI_COMPATIBLE_API_KEY",
         "baseUrl": os.getenv("OPENAI_COMPATIBLE_BASE_URL", "http://localhost:8000/v1"),
+    },
+]
+
+DEFAULT_INTEL_EVENTS = [
+    {
+        "title": "跟进 Agent 框架状态图工作流",
+        "summary": "关注多 Agent 框架中 supervisor、state graph 和可恢复执行的实现趋势。",
+        "source": "手动录入模板",
+        "category": "Agent 框架",
+        "relevance": "高",
+        "status": "new",
+    },
+    {
+        "title": "观察模型路由与多提供商切换策略",
+        "summary": "评估不同模型在成本、时延和稳定性上的取舍，准备后续 provider 路由实验。",
+        "source": "手动录入模板",
+        "category": "模型路由",
+        "relevance": "中",
+        "status": "new",
     },
 ]

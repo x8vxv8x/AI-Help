@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import RUNS_DIR, TASKS_DIR
+from .config import DEFAULT_INTEL_EVENTS, INTEL_DIR, RUNS_DIR, TASKS_DIR
 from .utils import ensure_dir, read_json, safe_slug, write_json
 
 
@@ -22,20 +22,28 @@ def make_id(prefix: str, label: str = "") -> str:
 
 
 class FileStorage:
-    def __init__(self, tasks_dir: Path = TASKS_DIR, runs_dir: Path = RUNS_DIR) -> None:
+    def __init__(self, tasks_dir: Path = TASKS_DIR, runs_dir: Path = RUNS_DIR, intel_dir: Path = INTEL_DIR) -> None:
         self.tasks_dir = tasks_dir
         self.runs_dir = runs_dir
+        self.intel_dir = intel_dir
         self._lock = threading.RLock()
 
     def init(self) -> None:
         ensure_dir(self.tasks_dir)
         ensure_dir(self.runs_dir)
+        ensure_dir(self.intel_dir)
+        if not any(self.intel_dir.glob("*.json")):
+            for payload in DEFAULT_INTEL_EVENTS:
+                self.create_intel_event(payload)
 
     def task_path(self, task_id: str) -> Path:
         return self.tasks_dir / f"{task_id}.json"
 
     def run_path(self, run_id: str) -> Path:
         return self.runs_dir / f"{run_id}.json"
+
+    def intel_path(self, intel_id: str) -> Path:
+        return self.intel_dir / f"{intel_id}.json"
 
     def create_task(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
@@ -71,6 +79,40 @@ class FileStorage:
 
     def list_tasks(self) -> list[dict[str, Any]]:
         return self._list_records(self.tasks_dir)
+
+    def create_intel_event(self, payload: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            now = now_iso()
+            intel = {
+                "id": make_id("intel", payload["title"]),
+                "title": payload["title"],
+                "summary": payload["summary"],
+                "source": payload.get("source", "未知来源"),
+                "category": payload.get("category", "未分类"),
+                "relevance": payload.get("relevance", "中"),
+                "status": payload.get("status", "new"),
+                "createdAt": now,
+                "updatedAt": now,
+            }
+            write_json(self.intel_path(intel["id"]), intel)
+            return intel
+
+    def get_intel_event(self, intel_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            return read_json(self.intel_path(intel_id), None)
+
+    def update_intel_event(self, intel_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            intel = read_json(self.intel_path(intel_id), None)
+            if not intel:
+                raise KeyError(f"Intel event not found: {intel_id}")
+            intel.update(patch)
+            intel["updatedAt"] = now_iso()
+            write_json(self.intel_path(intel_id), intel)
+            return intel
+
+    def list_intel_events(self) -> list[dict[str, Any]]:
+        return self._list_records(self.intel_dir)
 
     def create_run(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._lock:

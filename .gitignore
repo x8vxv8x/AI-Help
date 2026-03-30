@@ -1,8 +1,10 @@
 data/tasks/*.json
 data/runs/*.json
+data/intel/*.json
 runtime/workspaces/*
 !data/tasks/.gitkeep
 !data/runs/.gitkeep
+!data/intel/.gitkeep
 !runtime/workspaces/.gitkeep
 runtime/smoke/
 __pycache__/

@@ -51,18 +51,57 @@
           <div id="stats" class="stats"></div>
           <div class="mini-columns">
             <div>
-              <h3>Provider</h3>
+              <h3>模型提供商</h3>
               <ul id="provider-list" class="stack"></ul>
             </div>
             <div>
-              <h3>Sandbox</h3>
+              <h3>沙箱配置</h3>
               <ul id="profile-list" class="stack"></ul>
             </div>
             <div>
-              <h3>Skills</h3>
+              <h3>内置技能</h3>
               <ul id="skill-list" class="stack"></ul>
             </div>
           </div>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>新增情报事件</h2>
+          <form id="intel-form">
+            <label>
+              标题
+              <input name="title" placeholder="例如：某框架新增状态图执行能力" required />
+            </label>
+            <label>
+              摘要
+              <textarea name="summary" rows="4" placeholder="记录这条技术动态的核心变化" required></textarea>
+            </label>
+            <label>
+              来源
+              <input name="source" placeholder="例如：GitHub Release / 官方博客 / 手动录入" />
+            </label>
+            <label>
+              分类
+              <input name="category" placeholder="例如：Agent 框架 / 模型路由 / 沙箱" />
+            </label>
+            <label>
+              相关性
+              <select name="relevance">
+                <option value="高">高</option>
+                <option value="中">中</option>
+                <option value="低">低</option>
+              </select>
+            </label>
+            <button type="submit">加入情报池</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>情报池</h2>
+          <p class="lede-small">先把值得跟进的外部变化记进情报池，再决定是否转成实验任务。</p>
+          <div id="intel" class="list"></div>
         </article>
       </section>
 
@@ -118,6 +157,19 @@
             <summary>查看阶段</summary>
             <pre data-field="stages"></pre>
           </details>
+        </div>
+      </div>
+    </template>
+
+    <template id="intel-template">
+      <div class="list-item">
+        <div>
+          <strong data-field="title"></strong>
+          <p data-field="summary"></p>
+          <small data-field="meta"></small>
+        </div>
+        <div class="actions">
+          <button type="button" data-action="promote">转成任务</button>
         </div>
       </div>
     </template>

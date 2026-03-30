@@ -39,6 +39,7 @@ def send_json(handler: BaseHTTPRequestHandler, status: int, payload: dict | list
 
 def build_dashboard() -> dict:
     return {
+        "intel": storage.list_intel_events(),
         "tasks": storage.list_tasks(),
         "runs": storage.list_runs(),
         "providers": providers.list_providers(),
@@ -62,6 +63,10 @@ class AppHandler(BaseHTTPRequestHandler):
 
         if path == "/api/tasks":
             send_json(self, HTTPStatus.OK, storage.list_tasks())
+            return
+
+        if path == "/api/intel":
+            send_json(self, HTTPStatus.OK, storage.list_intel_events())
             return
 
         if path == "/api/runs":
@@ -107,6 +112,35 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             task = storage.create_task(body)
             send_json(self, HTTPStatus.CREATED, task)
+            return
+
+        if path == "/api/intel":
+            body = read_body(self)
+            if not body.get("title") or not body.get("summary"):
+                send_json(self, HTTPStatus.BAD_REQUEST, {"error": "title and summary are required"})
+                return
+            intel = storage.create_intel_event(body)
+            send_json(self, HTTPStatus.CREATED, intel)
+            return
+
+        if path.startswith("/api/intel/") and path.endswith("/promote"):
+            intel_id = path.split("/")[-2]
+            intel = storage.get_intel_event(intel_id)
+            if not intel:
+                send_json(self, HTTPStatus.NOT_FOUND, {"error": "Intel event not found"})
+                return
+            task = storage.create_task(
+                {
+                    "title": intel["title"],
+                    "goal": intel["summary"],
+                    "category": intel.get("category", "general"),
+                    "riskLevel": "low" if intel.get("relevance") == "高" else "medium",
+                    "preferredProvider": "mock",
+                    "notes": f'由情报事件转入任务，来源: {intel.get("source", "未知来源")}',
+                }
+            )
+            storage.update_intel_event(intel_id, {"status": "promoted", "linkedTaskId": task["id"]})
+            send_json(self, HTTPStatus.CREATED, {"intel": storage.get_intel_event(intel_id), "task": task})
             return
 
         if path == "/api/runs":

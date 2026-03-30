@@ -20,7 +20,7 @@ def main() -> None:
         shutil.rmtree(root)
     root.mkdir(parents=True, exist_ok=True)
 
-    storage = FileStorage(root / "tasks", root / "runs")
+    storage = FileStorage(root / "tasks", root / "runs", root / "intel")
     sandbox = SandboxManager(root / "workspaces")
     providers = ProviderGateway()
     events = EventBus()
@@ -28,6 +28,9 @@ def main() -> None:
 
     storage.init()
     sandbox.init()
+
+    intel = storage.list_intel_events()
+    assert len(intel) >= 2
 
     task = storage.create_task(
         {
@@ -44,6 +47,15 @@ def main() -> None:
         if latest and latest["status"] == "completed":
             assert latest["decision"] == "needs_human_review"
             assert len(latest["artifacts"]) == 2
+            promoted = storage.create_task(
+                {
+                    "title": intel[0]["title"],
+                    "goal": intel[0]["summary"],
+                    "riskLevel": "low",
+                    "preferredProvider": "mock",
+                }
+            )
+            assert promoted["title"] == intel[0]["title"]
             print("Python backend smoke test passed.")
             return
         time.sleep(0.05)
