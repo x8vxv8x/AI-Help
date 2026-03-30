@@ -139,6 +139,16 @@ button:disabled {
   width: auto;
 }
 
+.button-row {
+  display: flex;
+  gap: 10px;
+}
+
+.button-row button {
+  width: auto;
+  flex: 1;
+}
+
 .mini-columns {
   display: grid;
   gap: 12px;
@@ -234,6 +244,20 @@ pre {
   background: rgba(31, 109, 90, 0.12);
   color: var(--accent);
   font-size: 12px;
+}
+
+.inline-note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(31, 109, 90, 0.08);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.success {
+  background: rgba(31, 109, 90, 0.12);
+  color: var(--accent);
 }
 
 .danger {

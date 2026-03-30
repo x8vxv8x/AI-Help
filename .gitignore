@@ -1,6 +1,7 @@
 data/tasks/*.json
 data/runs/*.json
 data/intel/*.json
+data/provider_settings.json
 runtime/workspaces/*
 !data/tasks/.gitkeep
 !data/runs/.gitkeep

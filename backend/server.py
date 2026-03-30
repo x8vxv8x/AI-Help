@@ -135,7 +135,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     "goal": intel["summary"],
                     "category": intel.get("category", "general"),
                     "riskLevel": "low" if intel.get("relevance") == "高" else "medium",
-                    "preferredProvider": "mock",
+                    "preferredProvider": "deepseek",
                     "notes": f'由情报事件转入任务，来源: {intel.get("source", "未知来源")}',
                 }
             )
@@ -150,6 +150,38 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             run = orchestrator.start_run(body["taskId"], body.get("providerId"), body.get("profileId"))
             send_json(self, HTTPStatus.CREATED, run)
+            return
+
+        if path == "/api/provider-config":
+            body = read_body(self)
+            if not body.get("providerId"):
+                send_json(self, HTTPStatus.BAD_REQUEST, {"error": "providerId is required"})
+                return
+            provider = providers.save_provider_config(
+                body["providerId"],
+                {
+                    "apiKey": body.get("apiKey"),
+                    "baseUrl": body.get("baseUrl"),
+                    "model": body.get("model"),
+                },
+            )
+            send_json(self, HTTPStatus.OK, provider)
+            return
+
+        if path == "/api/provider-test":
+            body = read_body(self)
+            if not body.get("providerId"):
+                send_json(self, HTTPStatus.BAD_REQUEST, {"error": "providerId is required"})
+                return
+            result = providers.test_provider(
+                body["providerId"],
+                {
+                    "apiKey": body.get("apiKey"),
+                    "baseUrl": body.get("baseUrl"),
+                    "model": body.get("model"),
+                },
+            )
+            send_json(self, HTTPStatus.OK, result)
             return
 
         send_json(self, HTTPStatus.NOT_FOUND, {"error": "Not found"})

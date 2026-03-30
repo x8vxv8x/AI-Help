@@ -8,6 +8,7 @@ DATA_DIR = ROOT_DIR / "data"
 TASKS_DIR = DATA_DIR / "tasks"
 RUNS_DIR = DATA_DIR / "runs"
 INTEL_DIR = DATA_DIR / "intel"
+PROVIDER_SETTINGS_PATH = DATA_DIR / "provider_settings.json"
 RUNTIME_DIR = ROOT_DIR / "runtime"
 WORKSPACES_DIR = RUNTIME_DIR / "workspaces"
 PUBLIC_DIR = ROOT_DIR / "public"
@@ -92,11 +93,22 @@ SKILLS = [
 
 PROVIDER_CATALOG = [
     {
-        "id": "mock",
-        "label": "离线模拟",
-        "type": "mock",
-        "model": "local-simulator",
+        "id": "deepseek",
+        "label": "DeepSeek",
+        "type": "openai-compatible",
+        "model": os.getenv("DEEPSEEK_MODEL", "deepseek-chat"),
+        "envKey": "DEEPSEEK_API_KEY",
+        "baseUrl": os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+        "apiKeyRequired": True,
+    },
+    {
+        "id": "local",
+        "label": "本地模型连接",
+        "type": "openai-compatible",
+        "model": os.getenv("LOCAL_MODEL", "local-model"),
         "envKey": None,
+        "baseUrl": os.getenv("LOCAL_BASE_URL", "http://127.0.0.1:11434/v1"),
+        "apiKeyRequired": False,
     },
     {
         "id": "openai",
@@ -105,6 +117,7 @@ PROVIDER_CATALOG = [
         "model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
         "envKey": "OPENAI_API_KEY",
         "baseUrl": os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+        "apiKeyRequired": True,
     },
     {
         "id": "anthropic",
@@ -113,6 +126,7 @@ PROVIDER_CATALOG = [
         "model": os.getenv("ANTHROPIC_MODEL", "claude-3-5-sonnet-latest"),
         "envKey": "ANTHROPIC_API_KEY",
         "baseUrl": os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com/v1"),
+        "apiKeyRequired": True,
     },
     {
         "id": "google",
@@ -121,6 +135,7 @@ PROVIDER_CATALOG = [
         "model": os.getenv("GOOGLE_MODEL", "gemini-2.0-flash"),
         "envKey": "GOOGLE_API_KEY",
         "baseUrl": os.getenv("GOOGLE_BASE_URL", "https://generativelanguage.googleapis.com/v1beta"),
+        "apiKeyRequired": True,
     },
     {
         "id": "openai_compatible",
@@ -129,6 +144,7 @@ PROVIDER_CATALOG = [
         "model": os.getenv("OPENAI_COMPATIBLE_MODEL", "custom-model"),
         "envKey": "OPENAI_COMPATIBLE_API_KEY",
         "baseUrl": os.getenv("OPENAI_COMPATIBLE_BASE_URL", "http://localhost:8000/v1"),
+        "apiKeyRequired": True,
     },
 ]
 

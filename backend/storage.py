@@ -54,7 +54,7 @@ class FileStorage:
                 "goal": payload["goal"],
                 "category": payload.get("category", "general"),
                 "riskLevel": payload.get("riskLevel", "low"),
-                "preferredProvider": payload.get("preferredProvider", "mock"),
+                "preferredProvider": payload.get("preferredProvider", "deepseek"),
                 "notes": payload.get("notes", ""),
                 "status": "queued",
                 "createdAt": now,

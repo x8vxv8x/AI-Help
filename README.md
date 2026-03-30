@@ -33,16 +33,34 @@ http://127.0.0.1:8000
 
 当前已经预留这几类提供商的统一入口:
 
-- `mock`
+- `DeepSeek`
+- `本地模型连接`
 - `OpenAI`
 - `Anthropic`
 - `Google`
 - `OpenAI-compatible`
 
-如果没有配置对应密钥，系统会自动回退到 `mock`，所以本地可以直接跑。
+如果厂商没有完成配置，运行时会直接报错，不会再自动回退。
+
+DeepSeek 现在推荐直接在 WebUI 的“模型连接配置”里选择厂商、填写 Key，然后点击“测试连接”。
+
+如果你更想用环境变量，也可以设置:
+
+```powershell
+$env:DEEPSEEK_API_KEY="你的 key"
+$env:DEEPSEEK_MODEL="deepseek-chat"
+```
+
+默认会使用:
+
+```text
+https://api.deepseek.com/chat/completions
+```
 
 ## WebUI 已接入的实际操作
 
+- 选择模型厂商、填写 API Key、保存本地连接配置
+- 测试厂商接口是否可访问
 - 创建任务
 - 录入情报事件
 - 将情报事件一键转成任务

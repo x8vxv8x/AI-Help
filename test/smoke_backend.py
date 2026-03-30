@@ -22,7 +22,19 @@ def main() -> None:
 
     storage = FileStorage(root / "tasks", root / "runs", root / "intel")
     sandbox = SandboxManager(root / "workspaces")
-    providers = ProviderGateway()
+    providers = ProviderGateway(
+        providers=[
+            {
+                "id": "mock",
+                "label": "Test Mock",
+                "type": "mock",
+                "model": "test-simulator",
+                "envKey": None,
+                "baseUrl": "",
+                "apiKeyRequired": False,
+            }
+        ]
+    )
     events = EventBus()
     orchestrator = Orchestrator(storage, providers, sandbox, events)
 

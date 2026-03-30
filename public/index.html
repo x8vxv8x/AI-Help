@@ -47,6 +47,36 @@
         </article>
 
         <article class="card">
+          <h2>模型连接配置</h2>
+          <p class="lede-small">先选厂商，再填写模型、Base URL 和 API Key。保存后可直接在任务里选用，测试按钮会实际请求接口。</p>
+          <form id="provider-config-form">
+            <label>
+              厂商
+              <select id="provider-config-select" name="providerId"></select>
+            </label>
+            <label>
+              模型
+              <input id="provider-model-input" name="model" placeholder="例如：deepseek-chat" />
+            </label>
+            <label>
+              Base URL
+              <input id="provider-base-url-input" name="baseUrl" placeholder="例如：https://api.deepseek.com" />
+            </label>
+            <label>
+              API Key
+              <input id="provider-api-key-input" name="apiKey" type="password" placeholder="输入后会本地保存到 data/provider_settings.json" />
+            </label>
+            <div class="button-row">
+              <button id="provider-save-button" type="submit">保存配置</button>
+              <button id="provider-test-button" type="button">测试连接</button>
+            </div>
+          </form>
+          <div id="provider-test-result" class="inline-note">还没有进行连接测试。</div>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
           <h2>系统概览</h2>
           <div id="stats" class="stats"></div>
           <div class="mini-columns">

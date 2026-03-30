@@ -1,6 +1,13 @@
 const taskForm = document.querySelector("#task-form");
 const refreshButton = document.querySelector("#refresh-button");
 const providerSelect = document.querySelector("#provider-select");
+const providerConfigForm = document.querySelector("#provider-config-form");
+const providerConfigSelect = document.querySelector("#provider-config-select");
+const providerModelInput = document.querySelector("#provider-model-input");
+const providerBaseUrlInput = document.querySelector("#provider-base-url-input");
+const providerApiKeyInput = document.querySelector("#provider-api-key-input");
+const providerTestButton = document.querySelector("#provider-test-button");
+const providerTestResult = document.querySelector("#provider-test-result");
 const intelForm = document.querySelector("#intel-form");
 const statsRoot = document.querySelector("#stats");
 const intelRoot = document.querySelector("#intel");
@@ -14,6 +21,7 @@ const intelTemplate = document.querySelector("#intel-template");
 const taskTemplate = document.querySelector("#task-template");
 const runTemplate = document.querySelector("#run-template");
 let activeLogStream = null;
+let currentProviders = [];
 
 async function request(url, options = {}) {
   const response = await fetch(url, {
@@ -52,23 +60,43 @@ function renderStats(intel, tasks, runs) {
 }
 
 function renderProviders(providers) {
+  currentProviders = providers;
+  const currentTaskProvider = providerSelect.value;
+  const currentConfigProvider = providerConfigSelect.value;
   providerSelect.innerHTML = "";
+  providerConfigSelect.innerHTML = "";
   providerList.innerHTML = "";
 
   providers.forEach((provider) => {
-    const option = document.createElement("option");
-    option.value = provider.id;
-    option.textContent = `${provider.label} (${provider.configured ? "已配置" : "回退到模拟"})`;
-    providerSelect.append(option);
+    const taskOption = document.createElement("option");
+    taskOption.value = provider.id;
+    taskOption.textContent = `${provider.label} (${provider.configured ? "已配置" : "未配置"})`;
+    providerSelect.append(taskOption);
+
+    const configOption = document.createElement("option");
+    configOption.value = provider.id;
+    configOption.textContent = provider.label;
+    providerConfigSelect.append(configOption);
 
     const item = document.createElement("li");
+    const tested = provider.lastTestedAt ? `最近测试: ${provider.lastTestStatus ?? "未知"} / ${provider.lastTestedAt}` : "还没有测试记录";
     item.innerHTML = `
       <strong>${provider.label}</strong>
       <div class="status">${provider.model}</div>
-      <p>${provider.configured ? "已配置" : "未配置，将自动回退到 mock。"}</p>
+      <p>${provider.configured ? "已配置，可尝试真实调用。" : "未配置，运行时会直接报错。"}</p>
+      <small>${tested}</small>
     `;
     providerList.append(item);
   });
+
+  providerSelect.value = providers.some((item) => item.id === currentTaskProvider)
+    ? currentTaskProvider
+    : (providers.find((item) => item.id === "deepseek")?.id ?? providers[0]?.id ?? "");
+  providerConfigSelect.value = providers.some((item) => item.id === currentConfigProvider)
+    ? currentConfigProvider
+    : (providers.find((item) => item.id === "deepseek")?.id ?? providers[0]?.id ?? "");
+
+  syncProviderConfigForm();
 }
 
 function renderProfiles(profiles) {
@@ -166,13 +194,73 @@ function renderRuns(runs, tasks) {
     const node = runTemplate.content.firstElementChild.cloneNode(true);
     node.querySelector('[data-field="title"]').textContent = task?.title ?? run.taskId;
     node.querySelector('[data-field="decision"]').textContent = run.decision ?? "运行中";
-    node.querySelector('[data-field="meta"]').textContent = `${run.providerId} · ${run.profileId} · ${new Date(run.updatedAt).toLocaleString()}`;
+    const latestStage = run.stages?.find((stage) => stage.name === "evaluation");
+    const mode = latestStage?.output?.mode ? ` · ${latestStage.output.mode}` : "";
+    node.querySelector('[data-field="meta"]').textContent = `${run.providerId}${mode} · ${run.profileId} · ${new Date(run.updatedAt).toLocaleString()}`;
     node.querySelector('[data-field="stages"]').textContent = JSON.stringify(run.stages, null, 2);
     node.querySelector('[data-action="logs"]').addEventListener("click", () => {
       openLogStream(run.id);
     });
     runsRoot.append(node);
   });
+}
+
+function syncProviderConfigForm() {
+  const provider = currentProviders.find((item) => item.id === providerConfigSelect.value) ?? currentProviders[0];
+  if (!provider) {
+    return;
+  }
+  providerModelInput.value = provider.model ?? "";
+  providerBaseUrlInput.value = provider.baseUrl ?? "";
+  providerApiKeyInput.value = "";
+  const keyHint = provider.apiKeyRequired ? "该厂商需要 API Key。" : "本地模型连接通常不需要 API Key。";
+  providerTestResult.textContent = provider.lastTestMessage
+    ? `最近测试: ${provider.lastTestMessage}`
+    : `还没有进行连接测试。${keyHint}`;
+  providerTestResult.className = provider.lastTestStatus === "failed" ? "inline-note danger" : "inline-note";
+}
+
+async function saveProviderConfig() {
+  const payload = {
+    providerId: providerConfigSelect.value,
+    model: providerModelInput.value.trim(),
+    baseUrl: providerBaseUrlInput.value.trim(),
+    apiKey: providerApiKeyInput.value,
+  };
+  await request("/api/provider-config", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  providerApiKeyInput.value = "";
+  providerTestResult.textContent = "配置已保存。";
+  providerTestResult.className = "inline-note";
+  await loadDashboard();
+}
+
+async function testProviderConnection() {
+  providerTestButton.disabled = true;
+  providerTestResult.textContent = "正在测试连接...";
+  providerTestResult.className = "inline-note";
+  try {
+    const result = await request("/api/provider-test", {
+      method: "POST",
+      body: JSON.stringify({
+        providerId: providerConfigSelect.value,
+        model: providerModelInput.value.trim(),
+        baseUrl: providerBaseUrlInput.value.trim(),
+        apiKey: providerApiKeyInput.value,
+      }),
+    });
+    const latency = result.latencyMs ? `，耗时 ${result.latencyMs}ms` : "";
+    providerTestResult.textContent = `${result.ok ? "连接成功" : "连接失败"}: ${result.message}${latency}`;
+    providerTestResult.className = result.ok ? "inline-note success" : "inline-note danger";
+    await loadDashboard();
+  } catch (error) {
+    providerTestResult.textContent = `连接失败: ${error.message}`;
+    providerTestResult.className = "inline-note danger";
+  } finally {
+    providerTestButton.disabled = false;
+  }
 }
 
 function appendLogLine(entry) {
@@ -245,6 +333,19 @@ intelForm.addEventListener("submit", async (event) => {
   });
   intelForm.reset();
   await loadDashboard();
+});
+
+providerConfigForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await saveProviderConfig();
+});
+
+providerConfigSelect.addEventListener("change", () => {
+  syncProviderConfigForm();
+});
+
+providerTestButton.addEventListener("click", () => {
+  testProviderConnection();
 });
 
 refreshButton.addEventListener("click", () => loadDashboard());
