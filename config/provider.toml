@@ -1,0 +1,55 @@
+# 模型提供商默认配置
+# 仓库中的 config/provider.toml 作为默认模板
+# 实际运行时可在 local/config/provider.toml 中覆盖
+
+[providers]
+# 默认 provider id
+default = "deepseek"
+
+[providers.catalog.deepseek]
+label = "DeepSeek"
+type = "openai-compatible"
+model = "deepseek-chat"
+base_url = "https://api.deepseek.com"
+api_key_required = true
+api_key = ""
+
+[providers.catalog.local]
+label = "本地模型连接"
+type = "openai-compatible"
+model = "local-model"
+base_url = "http://127.0.0.1:11434/v1"
+api_key_required = false
+api_key = ""
+
+[providers.catalog.openai]
+label = "OpenAI"
+type = "openai"
+model = "gpt-4.1-mini"
+base_url = "https://api.openai.com/v1"
+api_key_required = true
+api_key = ""
+
+[providers.catalog.anthropic]
+label = "Anthropic"
+type = "anthropic"
+model = "claude-3-5-sonnet-latest"
+base_url = "https://api.anthropic.com/v1"
+api_key_required = true
+api_key = ""
+
+[providers.catalog.google]
+label = "Google"
+type = "google"
+model = "gemini-2.0-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+api_key_required = true
+api_key = ""
+
+[providers.catalog.openai_compatible]
+label = "兼容 OpenAI"
+type = "openai-compatible"
+model = "custom-model"
+base_url = "http://localhost:8000/v1"
+api_key_required = true
+api_key = ""

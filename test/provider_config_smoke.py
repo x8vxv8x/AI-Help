@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.providers import ProviderGateway
+from backend.config import read_toml
 
 
 class FakeProviderHandler(BaseHTTPRequestHandler):
@@ -48,13 +49,14 @@ def main() -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
 
-    settings_root = ROOT / "runtime" / "smoke_provider_settings"
+    settings_root = ROOT / "debug" / "provider_config_smoke"
     if settings_root.exists():
         shutil.rmtree(settings_root)
     settings_root.mkdir(parents=True, exist_ok=True)
 
     try:
-        settings_path = settings_root / "provider_settings.json"
+        settings_path = settings_root / "provider.toml"
+        state_path = settings_root / "provider_status.json"
         gateway = ProviderGateway(
             providers=[
                 {
@@ -67,6 +69,7 @@ def main() -> None:
                 }
             ],
             settings_path=settings_path,
+            state_path=state_path,
         )
 
         provider = gateway.save_provider_config(
@@ -78,6 +81,13 @@ def main() -> None:
             },
         )
         assert provider["configured"] is True
+        models = gateway.list_provider_models("deepseek")
+        assert models["providerId"] == "deepseek"
+        assert models["supportsLiveDiscovery"] is False
+        assert models["configuredModel"] == "deepseek-chat"
+        assert models["models"][0]["id"] == "deepseek-chat"
+        stored = read_toml(settings_path)
+        assert stored["providers"]["catalog"]["deepseek"]["api_key"] == "fake-key"
         result = gateway.test_provider("deepseek")
         assert result["ok"] is True
         assert result["mode"] == "live"

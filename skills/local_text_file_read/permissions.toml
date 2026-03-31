@@ -1,0 +1,6 @@
+[[host_access]]
+field = "path"
+mode = "read"
+policy = "user_files"
+target = "implementation/inputs/requested_file.txt"
+required = true

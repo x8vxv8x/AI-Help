@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI-Help Chat</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f2f5f7;
+        --panel: #ffffff;
+        --line: #d9e1e7;
+        --ink: #172432;
+        --muted: #617284;
+        --accent: #0f6d8c;
+        --accent-soft: #d7ecf3;
+        --danger: #aa2d2d;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "PingFang SC", sans-serif;
+        background: linear-gradient(180deg, #eff6f7 0%, var(--bg) 100%);
+        color: var(--ink);
+      }
+      .shell {
+        width: min(920px, 100%);
+        margin: 0 auto;
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 10px 24px rgba(21, 37, 52, 0.06);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: start;
+      }
+      .title { margin: 0; font-size: 1.35rem; }
+      .muted { color: var(--muted); font-size: 0.92rem; }
+      .status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        background: #f5f8fa;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.82rem;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 14px;
+      }
+      .session-list, .commands, .messages {
+        display: grid;
+        gap: 10px;
+      }
+      .session-item, .cmd {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fbfdfe;
+        padding: 10px 12px;
+        cursor: pointer;
+      }
+      .session-item.active { border-color: var(--accent); background: var(--accent-soft); }
+      .messages {
+        min-height: 52vh;
+        max-height: 65vh;
+        overflow-y: auto;
+      }
+      .bubble {
+        border-radius: 18px;
+        padding: 12px 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        border: 1px solid var(--line);
+        background: #f9fbfc;
+      }
+      .bubble.user { background: #eff7fb; border-color: #c9e2ee; }
+      .bubble.assistant { background: #ffffff; }
+      .bubble.system { background: #fff7ec; border-color: #f0d6a8; }
+      .composer {
+        display: grid;
+        gap: 10px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 96px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px;
+        font: inherit;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      button {
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 12px;
+        padding: 10px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      .feedback { color: var(--muted); min-height: 1.4em; }
+      .feedback.error { color: var(--danger); }
+      .hidden { display: none !important; }
+      @media (max-width: 860px) {
+        .layout { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <section class="card topbar">
+        <div>
+          <h1 class="title">AI-Help Chat</h1>
+          <div class="muted">默认走场景核。复杂治理继续留在控制台。</div>
+        </div>
+        <div class="status">
+          <div class="chip" id="device-chip">设备：未绑定</div>
+          <div class="chip" id="memory-chip">长期记忆：未知</div>
+          <div class="chip" id="plan-chip">计划模式：关闭</div>
+        </div>
+      </section>
+
+      <section class="card" id="auth-card">
+        <div id="auth-message">正在检查设备授权...</div>
+        <div id="auth-login" class="hidden" style="margin-top:12px;display:grid;gap:10px;">
+          <label>
+            登录密码
+            <input id="login-password" type="password" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;" />
+          </label>
+          <button class="primary" type="button" id="login-button">使用密码续期登录</button>
+        </div>
+      </section>
+
+      <section class="layout hidden" id="chat-layout">
+        <aside class="card">
+          <div class="row" style="justify-content: space-between; align-items: center;">
+            <strong>会话</strong>
+            <button type="button" id="new-session">新建</button>
+          </div>
+          <div class="session-list" id="session-list"></div>
+          <hr style="border:none;border-top:1px solid var(--line);margin:8px 0;" />
+          <strong>快捷命令</strong>
+          <div class="commands">
+            <button class="cmd" data-command="/memory status">/memory status</button>
+            <button class="cmd" data-command="/memory on">/memory on</button>
+            <button class="cmd" data-command="/memory off">/memory off</button>
+            <button class="cmd" data-command="/compress">/compress</button>
+            <button class="cmd" data-command="/help">/help</button>
+          </div>
+        </aside>
+
+        <main class="card">
+          <div class="messages" id="messages"></div>
+          <div class="composer">
+            <textarea id="composer" placeholder="输入消息，或点击左侧命令按钮。"></textarea>
+            <div class="row">
+              <button class="primary" type="button" id="send-button">发送</button>
+            </div>
+            <div class="feedback" id="feedback"></div>
+          </div>
+        </main>
+      </section>
+    </div>
+
+    <script>
+      const state = {
+        authorized: false,
+        deviceFingerprint: "",
+        currentSessionId: localStorage.getItem("aihelp_chat_session") || "",
+        sessions: {},
+      };
+
+      function $(id) { return document.getElementById(id); }
+
+      function setFeedback(message, isError = false) {
+        $("feedback").textContent = message || "";
+        $("feedback").className = `feedback${isError ? " error" : ""}`;
+      }
+
+      function createSessionId() {
+        return `chat_${Date.now()}`;
+      }
+
+      function getOrCreateDeviceKey() {
+        let value = localStorage.getItem("aihelp_chat_device_key");
+        if (!value) {
+          const bytes = new Uint8Array(24);
+          crypto.getRandomValues(bytes);
+          value = [...bytes].map((item) => item.toString(16).padStart(2, "0")).join("");
+          localStorage.setItem("aihelp_chat_device_key", value);
+        }
+        return value;
+      }
+
+      async function sha256(text) {
+        const data = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        return [...new Uint8Array(digest)].map((item) => item.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function authFetch(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        headers.set("X-AI-Help-Device", state.deviceFingerprint);
+        const response = await fetch(url, { ...options, headers, credentials: "include" });
+        const body = await response.json().catch(() => ({ detail: "Request failed" }));
+        if (!response.ok) throw new Error(body.detail || body.error || "Request failed");
+        return body;
+      }
+
+      function renderSessions() {
+        const root = $("session-list");
+        root.innerHTML = "";
+        const ids = Object.keys(state.sessions);
+        if (!ids.length) {
+          const empty = document.createElement("div");
+          empty.className = "muted";
+          empty.textContent = "还没有会话。";
+          root.appendChild(empty);
+          return;
+        }
+        ids.forEach((sessionId) => {
+          const session = state.sessions[sessionId];
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `session-item${state.currentSessionId === sessionId ? " active" : ""}`;
+          const last = (session.messages || []).slice(-1)[0];
+          button.innerHTML = `<strong>${session.title || sessionId}</strong><div class="muted">${last ? (last.role + ": " + String(last.content).slice(0, 48)) : "空会话"}</div>`;
+          button.onclick = async () => {
+            state.currentSessionId = sessionId;
+            localStorage.setItem("aihelp_chat_session", sessionId);
+            await loadSession(sessionId);
+          };
+          root.appendChild(button);
+        });
+      }
+
+      function renderMessages() {
+        const root = $("messages");
+        root.innerHTML = "";
+        const session = state.sessions[state.currentSessionId];
+        const messages = (session && session.messages) || [];
+        messages.forEach((item) => {
+          const node = document.createElement("div");
+          node.className = `bubble ${item.role === "user" ? "user" : "assistant"}`;
+          node.textContent = item.content || "";
+          root.appendChild(node);
+        });
+        root.scrollTop = root.scrollHeight;
+        const metadata = (session && session.metadata) || {};
+        $("plan-chip").textContent = `计划模式：${metadata.planningMode && metadata.planningMode.active ? "开启" : "关闭"}`;
+      }
+
+      async function loadSession(sessionId) {
+        const payload = await authFetch(`/api/scene/sessions/${encodeURIComponent(sessionId)}`);
+        state.sessions[sessionId] = payload;
+        renderSessions();
+        renderMessages();
+      }
+
+      async function ensureAuthorized() {
+        state.deviceFingerprint = await sha256(`${navigator.userAgent}|${getOrCreateDeviceKey()}`);
+        try {
+          const me = await authFetch("/api/scene/access/me");
+          $("device-chip").textContent = `设备：${me.device.label}`;
+          $("memory-chip").textContent = `长期记忆：${me.memoryEnabled ? "已启用" : "未启用"}`;
+          return true;
+        } catch (error) {
+          $("auth-message").textContent = `授权检查失败：${error.message}`;
+          return false;
+        }
+      }
+
+      async function loginWithPassword() {
+        $("auth-message").textContent = "当前开发期局域网模式不需要登录。";
+      }
+
+      async function sendMessage() {
+        const input = $("composer");
+        const message = input.value.trim();
+        if (!message) return;
+        if (!state.currentSessionId) {
+          state.currentSessionId = createSessionId();
+          localStorage.setItem("aihelp_chat_session", state.currentSessionId);
+        }
+        const session = state.sessions[state.currentSessionId] || { id: state.currentSessionId, title: state.currentSessionId, messages: [] };
+        session.messages.push({ role: "user", content: message });
+        state.sessions[state.currentSessionId] = session;
+        renderSessions();
+        renderMessages();
+        input.value = "";
+        setFeedback("正在处理...");
+        try {
+          const payload = await authFetch("/api/scene/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sessionId: state.currentSessionId, message }),
+          });
+          await loadSession(payload.session_id);
+          $("plan-chip").textContent = `计划模式：${payload.planning && payload.planning.active ? "开启" : "关闭"}`;
+          setFeedback("");
+        } catch (error) {
+          setFeedback(error.message, true);
+        }
+      }
+
+      async function runCommand(command) {
+        if (!state.currentSessionId) {
+          state.currentSessionId = createSessionId();
+          localStorage.setItem("aihelp_chat_session", state.currentSessionId);
+        }
+        setFeedback(`正在执行 ${command} ...`);
+        try {
+          const payload = await authFetch("/api/scene/commands", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sessionId: state.currentSessionId, command }),
+          });
+          const session = state.sessions[state.currentSessionId] || { id: state.currentSessionId, title: state.currentSessionId, messages: [] };
+          session.messages.push({ role: "assistant", content: payload.reply_text || JSON.stringify(payload, null, 2) });
+          state.sessions[state.currentSessionId] = session;
+          renderSessions();
+          renderMessages();
+          if (payload.memory && payload.memory.mode) {
+            $("memory-chip").textContent = `长期记忆：${payload.memory.mode === "disabled" ? "当前会话关闭" : "已启用"}`;
+          }
+          setFeedback("");
+        } catch (error) {
+          setFeedback(error.message, true);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        const ok = await ensureAuthorized();
+        if (!ok) return;
+        $("auth-card").classList.add("hidden");
+        $("chat-layout").classList.remove("hidden");
+        if (!state.currentSessionId) {
+          state.currentSessionId = createSessionId();
+          localStorage.setItem("aihelp_chat_session", state.currentSessionId);
+        }
+        state.sessions[state.currentSessionId] = state.sessions[state.currentSessionId] || { id: state.currentSessionId, title: state.currentSessionId, messages: [] };
+        renderSessions();
+        renderMessages();
+        $("send-button").onclick = sendMessage;
+        $("login-button").onclick = loginWithPassword;
+        $("composer").addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+          }
+        });
+        $("new-session").onclick = () => {
+          state.currentSessionId = createSessionId();
+          localStorage.setItem("aihelp_chat_session", state.currentSessionId);
+          state.sessions[state.currentSessionId] = { id: state.currentSessionId, title: state.currentSessionId, messages: [] };
+          renderSessions();
+          renderMessages();
+        };
+        document.querySelectorAll("[data-command]").forEach((node) => {
+          node.addEventListener("click", () => runCommand(node.getAttribute("data-command")));
+        });
+      });
+    </script>
+  </body>
+</html>

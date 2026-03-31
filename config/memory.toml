@@ -1,0 +1,19 @@
+# 记忆系统配置
+
+[memory]
+# 记忆系统总开关
+enabled = true
+
+[memory.working]
+# 工作记忆保留的最近消息数
+max_messages = 12
+# 最近工具结果保留数量
+max_tool_results = 3
+# 长期记忆召回数量
+recall_limit = 5
+
+[memory.long_term]
+# 长期记忆后端名称
+backend = "disabled"
+# 长期记忆总开关
+enabled = false

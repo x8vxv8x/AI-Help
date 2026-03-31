@@ -1,0 +1,8 @@
+[skill]
+id = "simple_external_echo"
+title = "Simple External Echo"
+runtime = "python"
+entry = "main.py"
+
+[route]
+labels = ["simple_external_echo"]

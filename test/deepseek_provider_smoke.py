@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import shutil
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -60,9 +60,12 @@ def main() -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
 
+    root = ROOT / "debug" / "deepseek_provider_smoke"
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True, exist_ok=True)
+
     try:
-        os.environ["DEEPSEEK_API_KEY"] = "fake-key"
-        os.environ["DEEPSEEK_BASE_URL"] = f"http://127.0.0.1:{server.server_port}"
         gateway = ProviderGateway(
             providers=[
                 {
@@ -70,10 +73,21 @@ def main() -> None:
                     "label": "DeepSeek",
                     "type": "openai-compatible",
                     "model": "deepseek-chat",
-                    "envKey": "DEEPSEEK_API_KEY",
-                    "baseUrl": os.environ["DEEPSEEK_BASE_URL"],
+                    "envKey": None,
+                    "baseUrl": f"http://127.0.0.1:{server.server_port}",
+                    "apiKeyRequired": True,
                 }
-            ]
+            ],
+            settings_path=root / "provider.toml",
+            state_path=root / "provider_status.json",
+        )
+        gateway.save_provider_config(
+            "deepseek",
+            {
+                "apiKey": "fake-key",
+                "baseUrl": f"http://127.0.0.1:{server.server_port}",
+                "model": "deepseek-chat",
+            },
         )
         result = gateway.run_agent(
             "deepseek",

@@ -1,0 +1,15 @@
+# 本机执行与 profile 配置
+
+[sandbox.local]
+# 单次命令默认超时
+timeout = 30.0
+
+[profiles]
+# 平台任务默认 profile（本机执行模式下仅作为能力标签）
+platform_default = "python-default"
+# 平台重任务 profile（本机执行模式下仅作为能力标签）
+platform_heavy = "python-data"
+# 场景默认 profile（本机执行模式下仅作为能力标签）
+scene_default = "python-default"
+# 场景浏览器 profile（本机执行模式下暂不接入真实浏览器）
+scene_browser = "browser-python"

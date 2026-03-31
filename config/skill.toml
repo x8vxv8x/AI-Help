@@ -1,0 +1,7 @@
+# 技能与运行目录配置
+
+[skills]
+# 发布技能目录，相对项目根目录
+published_dir = "skills"
+# 场景技能运行目录，相对项目根目录
+scene_runs_dir = "runtime/scene_skill_runs"

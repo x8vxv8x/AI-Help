@@ -1,0 +1,47 @@
+[skill]
+id = "local_text_file_read"
+title = "Local Text File Read Skill"
+purpose = "通过受控宿主机文件绑定读取本机文本文件，并返回结构化 JSON 结果。"
+version = "1.0.0"
+author = "AI-Help"
+runtime = "python"
+sandbox_profile = "python-default"
+implementation_kind = "sandbox_module"
+entry = "runner/main.py"
+validation = "tests/validate.py"
+source_kind = "native"
+status = "published"
+
+[route]
+description = "读取允许目录内的本机文本文件内容。"
+labels = ["local_text_file_read", "local_file_access"]
+examples = ["帮我看一下 local/user_files/notes.txt 里的内容", "读取用户文件目录中的文本文档内容"]
+
+[inputs]
+type = "object"
+required = ["path"]
+
+[inputs.properties.path]
+type = "string"
+description = "优先使用 local/user_files/ 内路径；若超出该安全区，将触发宿主机文件访问审核。"
+
+[inputs.properties.encoding]
+type = "string"
+description = "可选文本编码。"
+default = "utf-8"
+
+[outputs]
+type = "object"
+required = ["ok"]
+
+[outputs.properties.ok]
+type = "boolean"
+
+[outputs.properties.content]
+type = "string"
+
+[outputs.properties.path]
+type = "string"
+
+[outputs.properties.error]
+type = "object"

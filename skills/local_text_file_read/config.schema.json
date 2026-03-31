@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "defaultEncoding": {
+      "type": "string",
+      "default": "utf-8",
+      "description": "可选默认文本编码。"
+    }
+  },
+  "required": []
+}
