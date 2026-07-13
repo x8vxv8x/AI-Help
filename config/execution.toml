@@ -1,0 +1,15 @@
+# 本机执行配置
+
+[execution.local]
+# 单次命令默认超时
+timeout = 30.0
+
+[profiles]
+# 平台任务默认执行标签
+platform_default = "python-default"
+# 平台重任务执行标签
+platform_heavy = "python-data"
+# 场景默认执行标签
+scene_default = "python-default"
+# 场景浏览器执行标签，当前开发期暂不接入真实浏览器驱动
+scene_browser = "browser-python"

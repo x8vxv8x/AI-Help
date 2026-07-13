@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from .capabilities import CapabilityRegistry, CapabilityRequest
-from .profiles import SandboxProfileRegistry
+from .profiles import ExecutionProfileRegistry
 from .tool_protocol import ToolProtocolRegistry, build_tool_protocol_registry
 
 
@@ -21,7 +21,7 @@ class PermissionEngine:
     def __init__(
         self,
         capabilities: CapabilityRegistry,
-        profiles: SandboxProfileRegistry,
+        profiles: ExecutionProfileRegistry,
         root_dir: Path,
         runtime_dir: Path,
         data_dir: Path,
@@ -77,7 +77,7 @@ class PermissionEngine:
             "allowed",
             profile_id,
             {
-                "neoCapabilities": list(profile.neo_capabilities) if profile else [],
+                "executionCapabilities": list(profile.execution_capabilities) if profile else [],
                 "browserEnabled": bool(profile.browser_enabled) if profile else False,
                 "toolLifecycle": self._tool_constraints(request.capability_id),
             },

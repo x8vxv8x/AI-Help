@@ -14,7 +14,7 @@ def main() -> None:
     expected = [
         settings.local_config_dir / "app.toml",
         settings.local_config_dir / "provider.toml",
-        settings.local_config_dir / "sandbox.toml",
+        settings.local_config_dir / "execution.toml",
         settings.local_config_dir / "memory.toml",
         settings.local_config_dir / "skill.toml",
     ]

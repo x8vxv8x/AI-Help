@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -44,56 +43,9 @@ from backend.platform_core.orchestration import Orchestrator
 from backend.platform_core.services import ApprovalService, IntelService, RunService, SkillCatalogService, TaskService
 from backend.providers import ProviderGateway
 from backend.repositories import RepositoryBundle
-from backend.sandbox import SandboxManager
+from backend.local_execution import LocalExecutionService
 from backend.scene_core import SceneConversationService, SceneKernel, SceneRouter, SceneSessionService
 from backend.skill_runtime import SkillRuntime
-
-
-def prepare_sandbox(sandbox) -> None:
-    sandbox.endpoint = "http://127.0.0.1:8114"
-    sandbox.access_token = "test-token"
-    sandbox._refresh_profiles = lambda: sandbox._available_profiles.update(  # type: ignore[attr-defined]
-        {
-            spec.id: {
-                "capabilities": list(spec.neo_capabilities),
-                "resources": None,
-                "idle_timeout": None,
-                "image": None,
-                "containers": None,
-            }
-            for spec in sandbox.profiles.list_specs()
-        }
-    )
-    sandbox.run_command = lambda profile_id, workspace_path, command, cwd=None, env=None, timeout=30, mounts=None: _run_local_command(  # type: ignore[method-assign]
-        profile_id,
-        workspace_path,
-        command,
-        cwd=cwd,
-        env=env,
-        timeout=timeout,
-    )
-
-
-def _run_local_command(profile_id, workspace_path, command, *, cwd=None, env=None, timeout=30):
-    completed = subprocess.run(
-        command,
-        cwd=str(cwd or workspace_path),
-        env=env,
-        timeout=timeout,
-        capture_output=True,
-        text=True,
-    )
-    return {
-        "ok": completed.returncode == 0,
-        "returncode": completed.returncode,
-        "stdout": completed.stdout.strip(),
-        "stderr": completed.stderr.strip(),
-        "driver": "local-test",
-        "command": " ".join(command),
-        "sandboxId": "local-test",
-        "profileId": profile_id,
-        "warnings": [],
-    }
 
 
 def wait_until(fn, *, timeout=12.0):
@@ -120,8 +72,7 @@ def build_stack(root: Path):
         subagent_runs_dir=root / "data" / "subagent_runs",
     )
     profiles = build_profile_registry()
-    sandbox = SandboxManager(root / "workspaces", profiles=profiles)
-    prepare_sandbox(sandbox)
+    execution = LocalExecutionService(root / "workspaces")
     providers = ProviderGateway(
         providers=[
             {
@@ -139,7 +90,7 @@ def build_stack(root: Path):
     )
     skill_runtime = SkillRuntime(
         root / "published_skills",
-        sandbox=sandbox,
+        execution=execution,
         data_dir=root / "data",
         scene_runs_dir=root / "scene_skill_runs",
         tool_approval_requests=repositories.tool_approval_requests,
@@ -147,7 +98,7 @@ def build_stack(root: Path):
     tool_protocol = build_tool_protocol_registry()
     capabilities = build_capability_registry(skill_runtime)
     permissions = PermissionEngine(capabilities, profiles, ROOT, root, root, tool_protocol=tool_protocol)
-    capability_executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, sandbox, skill_runtime, tool_protocol=tool_protocol)
+    capability_executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, execution, skill_runtime, tool_protocol=tool_protocol)
     compressor = ContextCompressionService(max_text_length=160, max_messages=4, max_events=10)
     task_graphs = ExecutionTaskGraphService(repositories.task_graphs)
     subagents = SubAgentCoordinator(repositories.subagent_runs, task_graphs)
@@ -192,12 +143,12 @@ def build_stack(root: Path):
     scene_conversations = SceneConversationService(sessions, scene_kernel, memory)
 
     repositories.init()
-    sandbox.init()
+    execution.init()
     skill_runtime.init()
     worktrees.init()
 
     runtime = RuntimeStatusService(sessions, memory)
-    service_control = ServiceControlService(sandbox)
+    service_control = ServiceControlService(execution)
     configuration = ConfigManagementService(providers)
     capability_catalog = CapabilityCatalogService(capability_executor, skills)
     provider_management = ProviderManagementService(providers)

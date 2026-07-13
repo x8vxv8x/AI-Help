@@ -103,7 +103,7 @@ class RunDecisionService:
         if runtime_probe["ok"] and generated_skill.get("id") and validation.get("ok"):
             return {
                 "status": "needs_human_review",
-                "reason": f'Skill "{generated_skill["label"]}" passed sandbox validation and is ready for human review.',
+                "reason": f'Skill "{generated_skill["label"]}" passed local validation and is ready for human review.',
             }
         return {
             "status": "archive",
@@ -133,7 +133,7 @@ class RunArtifactService:
         note_result = self.capability_executor.execute(
             CapabilityRequest(
                 actor="platform",
-                capability_id="sandbox.write_experiment_note",
+                capability_id="local_execution.write_experiment_note",
                 profile_id=profile_id,
                 payload={
                     "workspace_path": str(workspace_path),

@@ -27,7 +27,7 @@ class GeneratedSkillRepository(JsonRepository):
             "triggerExamples": payload.get("triggerExamples", []),
             "protocolVersion": payload.get("protocolVersion"),
             "runtimeKind": payload.get("runtimeKind"),
-            "sandboxProfile": payload.get("sandboxProfile"),
+            "executionProfile": payload.get("executionProfile"),
             "metadataPath": payload.get("metadataPath"),
             "permissionsPath": payload.get("permissionsPath"),
             "configSchemaPath": payload.get("configSchemaPath"),

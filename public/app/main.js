@@ -88,7 +88,7 @@ async function openLogStream(runId) {
   const detail = await request(`/api/runs/${runId}`);
   const run = detail?.entity ?? {};
   const runState = run?.state ?? {};
-  els.logMeta.textContent = `当前查看运行：${runId} · status=${runState.label ?? run.status} · profile=${run.profileId} · provider=${run.providerId}`;
+  els.logMeta.textContent = `当前查看运行：${runId} · status=${runState.label ?? run.status} · provider=${run.providerId}`;
   els.logOutput.textContent = "";
   renderRunTrace(run);
   const logs = run.logs ?? [];

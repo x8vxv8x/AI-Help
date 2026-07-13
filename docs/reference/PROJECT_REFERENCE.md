@@ -36,11 +36,11 @@ AI-Help 当前是一个面向个人开发期的双层智能体原型。
 
 当前执行底座已经统一为：
 
-- 应用侧不再维护 Docker 驱动
+- 应用侧不再维护隔离容器驱动
 - Python、Shell 执行默认直接走本机 `subprocess`
 - Browser 执行入口保留，但当前开发期未接入真实浏览器自动化驱动
 - 长期记忆默认关闭，仅保留工作记忆与上下文压缩
-- 局域网访问默认放开，不再维护 Cloudflare Tunnel 和聊天设备绑定
+- 局域网访问默认放开，不再维护公网隧道和聊天设备绑定
 - 运行态文件统一收敛到 `runtime/`
 - 调试和 smoke 输出统一收敛到 `debug/`
 
@@ -87,11 +87,11 @@ AI-Help 当前是一个面向个人开发期的双层智能体原型。
 
 当前分析链路按：
 
-`discovery -> evaluation -> sandbox_probe -> implementation -> artifacts -> verification -> decision`
+`discovery -> evaluation -> runtime_probe -> implementation -> artifacts -> verification -> decision`
 
 当前 `skill_build` 链路按：
 
-`discovery -> sandbox_probe -> skill_blueprint -> skill_files -> skill_spec -> artifact_build -> validation -> verification -> decision`
+`discovery -> runtime_probe -> skill_blueprint -> skill_files -> skill_spec -> artifact_build -> validation -> verification -> decision`
 
 ## 7. 当前控制面默认路径
 
@@ -119,7 +119,7 @@ AI-Help 当前是一个面向个人开发期的双层智能体原型。
 - 原生聊天前端只暴露 `/chat`
 - 聊天 API 只暴露 `/api/scene/*`
 - `chat.allow_public=true` 时，局域网设备可直接访问 `/chat`
-- 聊天设备绑定、二维码、cookie 续期和 Cloudflare Tunnel 已移除
+- 聊天设备绑定、二维码、cookie 续期和公网隧道已移除
 - 控制台与治理接口在开发期也允许局域网访问
 
 ## 8. 当前扩展与技能边界

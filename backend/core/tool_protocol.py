@@ -174,7 +174,7 @@ def build_tool_protocol_registry() -> ToolProtocolRegistry:
             ToolProtocolSpec(
                 id="weather_query",
                 label="天气查询",
-                description="通过 Neo 沙盒访问公开天气 API，返回指定地点的实时天气。",
+                description="通过本机工具访问公开天气 API，返回指定地点的实时天气。",
                 routing_description="查询指定城市或地点的实时天气，适合天气、气温、风速等事实性问题。",
                 runtime_mode="python_json",
                 default_profile=python_profile,
@@ -424,7 +424,7 @@ def build_tool_protocol_registry() -> ToolProtocolRegistry:
             ToolProtocolSpec(
                 id="browser_exec",
                 label="浏览器操作",
-                description="调用 Neo 浏览器能力执行网页自动化指令。",
+                description="调用本机浏览器驱动执行网页自动化指令。",
                 routing_description="执行浏览器自动化命令，适合页面操作、点击、输入和站点自动化流程。",
                 runtime_mode="browser_exec",
                 default_profile=browser_profile,
@@ -442,7 +442,7 @@ def build_tool_protocol_registry() -> ToolProtocolRegistry:
                     "required": ["ok"],
                 },
                 workspace_contract={"inputs": [], "outputs": [], "stdout": "browser-response"},
-                notes=("仅在 browser-python profile 下可用。",),
+                notes=("当前开发期预留，需接入本机浏览器驱动后可用。",),
                 risk_level="high",
                 read_only=False,
                 destructive=False,

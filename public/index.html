@@ -12,7 +12,7 @@
         <div class="brand-block">
           <p class="eyebrow">AI-Help</p>
           <h1>双核控制台</h1>
-          <p class="brand-copy">围绕当前已实现的场景核、平台核与 Docker 沙盒，整理成可追踪、可操作的统一界面。</p>
+          <p class="brand-copy">围绕当前已实现的场景核、平台核与本机执行，整理成可追踪、可操作的统一界面。</p>
         </div>
 
         <nav class="nav-groups">
@@ -45,16 +45,8 @@
           </section>
 
           <section class="nav-group">
-            <p class="nav-group-title">安全与沙盒</p>
-            <button class="nav-item" data-view="security-capabilities">Capability Registry</button>
-            <button class="nav-item" data-view="security-profiles">Docker Profiles</button>
-            <button class="nav-item" data-view="security-sandbox">沙盒执行记录</button>
-          </section>
-
-          <section class="nav-group">
             <p class="nav-group-title">系统与接入</p>
             <button class="nav-item" data-view="system-host-bridge">Host Bridge</button>
-            <button class="nav-item" data-view="system-chat-access">Chat Access</button>
             <button class="nav-item" data-view="system-memory">记忆系统</button>
             <button class="nav-item" data-view="system-diagnostics">接口诊断</button>
           </section>
@@ -66,7 +58,7 @@
           <div>
             <p class="eyebrow">Realtime View</p>
             <h2 id="view-title">仪表盘</h2>
-            <p id="view-subtitle" class="lede">查看当前服务状态、运行任务、待审批项与最近沙盒活动。</p>
+            <p id="view-subtitle" class="lede">查看当前服务状态、运行任务、待审批项与最近本机执行活动。</p>
           </div>
           <div class="topbar-actions">
             <button id="refresh-button" type="button">刷新</button>
@@ -101,14 +93,10 @@
             </article>
           </div>
 
-          <div class="content-grid">
+          <div class="content-grid wide">
             <article class="panel">
               <h3>最近会话活动</h3>
               <div id="dashboard-sessions" class="entity-list"></div>
-            </article>
-            <article class="panel">
-              <h3>最近沙盒摘要</h3>
-              <div id="dashboard-sandbox" class="entity-list"></div>
             </article>
           </div>
         </section>
@@ -226,7 +214,7 @@
                 </label>
                 <label>
                   分类
-                  <input name="category" placeholder="例如：Agent 框架 / 沙箱 / Provider" />
+                  <input name="category" placeholder="例如：Agent 框架 / 执行 / Provider" />
                 </label>
                 <label>
                   相关性
@@ -393,38 +381,6 @@
           </div>
         </section>
 
-        <section class="view" data-view-panel="security-capabilities">
-          <div class="content-grid wide">
-            <article class="panel">
-              <h3>Capability Registry</h3>
-              <p class="panel-copy">展示当前系统注册的能力项、归属内核、默认 profile 和是否需要审批。</p>
-              <div id="capability-registry" class="entity-list"></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="view" data-view-panel="security-profiles">
-          <div class="content-grid">
-            <article class="panel">
-              <h3>Docker Profiles</h3>
-              <div id="profile-list" class="entity-list"></div>
-            </article>
-            <article class="panel">
-              <h3>权限边界说明</h3>
-              <div id="permission-notes" class="note-list"></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="view" data-view-panel="security-sandbox">
-          <div class="content-grid wide">
-            <article class="panel">
-              <h3>Docker 沙盒态</h3>
-              <div id="sandbox-runtime" class="entity-list"></div>
-            </article>
-          </div>
-        </section>
-
         <section class="view" data-view-panel="system-host-bridge">
           <div class="content-grid">
             <article class="panel">
@@ -434,15 +390,6 @@
             <article class="panel">
               <h3>说明</h3>
               <div id="host-bridge-notes" class="note-list"></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="view" data-view-panel="system-chat-access">
-          <div class="content-grid">
-            <article class="panel">
-              <h3>局域网聊天入口</h3>
-              <div id="chat-access-summary" class="key-value-list"></div>
             </article>
           </div>
         </section>

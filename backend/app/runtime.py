@@ -38,8 +38,8 @@ from ..memory import (
 from ..platform_core.orchestration import Orchestrator
 from ..platform_core.services import ApprovalService, IntelService, RunService, SkillCatalogService, TaskService
 from ..providers import ProviderGateway
+from ..local_execution import LocalExecutionService
 from ..repositories import RepositoryBundle
-from ..sandbox import SandboxManager
 from ..scene_core import SceneConversationService, SceneKernel, SceneRouter, SceneSessionService
 from ..shared import settings
 from ..skill_runtime import SkillRuntime
@@ -52,7 +52,7 @@ class ServiceContainer:
     profiles: Any
     capabilities: Any
     permissions: PermissionEngine
-    sandbox: SandboxManager
+    execution: LocalExecutionService
     skill_runtime: SkillRuntime
     capability_executor: CapabilityExecutor
     compressor: ContextCompressionService
@@ -79,9 +79,9 @@ def _build_container() -> ServiceContainer:
     providers = ProviderGateway()
     profiles = build_profile_registry()
     tool_protocol = build_tool_protocol_registry()
-    sandbox = SandboxManager(profiles=profiles)
+    execution = LocalExecutionService()
     skill_runtime = SkillRuntime(
-        sandbox=sandbox,
+        execution=execution,
         data_dir=settings.data_dir,
         scene_runs_dir=settings.scene_skill_runs_dir,
         scene_profile_id=settings.scene_default_profile,
@@ -89,7 +89,7 @@ def _build_container() -> ServiceContainer:
     )
     capabilities = build_capability_registry(skill_runtime)
     permissions = PermissionEngine(capabilities, profiles, settings.root_dir, settings.runtime_dir, settings.data_dir, tool_protocol=tool_protocol)
-    capability_executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, sandbox, skill_runtime, tool_protocol=tool_protocol)
+    capability_executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, execution, skill_runtime, tool_protocol=tool_protocol)
     compressor = ContextCompressionService()
     task_graphs = ExecutionTaskGraphService(repositories.task_graphs)
     subagents = SubAgentCoordinator(repositories.subagent_runs, task_graphs=task_graphs)
@@ -144,7 +144,7 @@ def _build_container() -> ServiceContainer:
     )
     scene_conversations = SceneConversationService(sessions, scene_kernel, memory)
     runtime_status = RuntimeStatusService(sessions, memory)
-    service_control = ServiceControlService(sandbox)
+    service_control = ServiceControlService(execution)
     configuration = ConfigManagementService(providers)
     capability_catalog = CapabilityCatalogService(capability_executor, skills)
     provider_management = ProviderManagementService(providers)
@@ -198,7 +198,7 @@ def _build_container() -> ServiceContainer:
         profiles=profiles,
         capabilities=capabilities,
         permissions=permissions,
-        sandbox=sandbox,
+        execution=execution,
         skill_runtime=skill_runtime,
         capability_executor=capability_executor,
         compressor=compressor,
@@ -230,7 +230,7 @@ def get_container() -> ServiceContainer:
 def init_runtime() -> ServiceContainer:
     container = get_container()
     container.repositories.init()
-    container.sandbox.init()
+    container.execution.init()
     container.skill_runtime.init()
     container.worktrees.init()
     return container

@@ -16,14 +16,14 @@ class SkillExecutionService:
     def __init__(
         self,
         *,
-        sandbox: Any,
+        execution: Any,
         scene_runs_dir: Path,
         scene_profile_id: str,
         catalog: PublishedSkillCatalog,
         policy: SkillRuntimePolicy,
         tool_approval_requests: Any | None = None,
     ) -> None:
-        self.sandbox = sandbox
+        self.execution = execution
         self.scene_runs_dir = scene_runs_dir
         self.scene_profile_id = scene_profile_id
         self.catalog = catalog
@@ -55,12 +55,12 @@ class SkillExecutionService:
                 "reportPath": "",
                 "report": {"ok": True, "reason": "validation_skipped"},
             }
-        completed = self.sandbox.run_command(
-            profile_id or skill.get("sandboxProfile") or settings.platform_default_profile,
+        completed = self.execution.run_command(
             package_root,
             validation_command,
             env=runtime_env,
             timeout=45,
+            profile_id=profile_id or skill.get("executionProfile") or settings.platform_default_profile,
         )
         report_path = package_root / "implementation" / "validation-report.json"
         validation_report = read_json(report_path, {}) if report_path.exists() else {}
@@ -104,12 +104,12 @@ class SkillExecutionService:
         runtime_env.update(self.policy.prepare_runtime_env(run_root, skill))
         runtime_projection = skill.get("runtimeProjection") if isinstance(skill.get("runtimeProjection"), dict) else {}
 
-        completed = self.sandbox.run_command(
-            skill.get("sandboxProfile") or self.scene_profile_id,
+        completed = self.execution.run_command(
             run_root,
             [*list(runtime_projection.get("entryCommand") or []), "runtime_input.json"],
             env=runtime_env,
             timeout=45,
+            profile_id=skill.get("executionProfile") or self.scene_profile_id,
         )
         if not completed["ok"]:
             raise RuntimeError(completed["stderr"] or completed["stdout"] or "Skill execution failed.")

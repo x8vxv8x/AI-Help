@@ -17,7 +17,7 @@ class SceneCapabilityHandlers(HandlerBase):
                 for item in self.owner.list_scene_capabilities()
                 if item["label"] != "general_chat"
             ],
-            "基础外部能力现在直接走本机工具执行，不再依赖额外 Docker skill 容器补洞。",
+            "基础外部能力现在直接走本机工具执行，不再依赖额外隔离容器补洞。",
         ]
         return {"reply_text": "\n".join(lines)}
 

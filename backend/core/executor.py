@@ -5,7 +5,7 @@ from typing import Any
 from .capabilities import CapabilityRegistry, CapabilityRequest
 from .execution_handlers import build_capability_handlers
 from .permissions import PermissionEngine
-from .profiles import SandboxProfileRegistry
+from .profiles import ExecutionProfileRegistry
 from .tool_protocol import ToolProtocolRegistry, build_tool_protocol_registry
 
 
@@ -14,9 +14,9 @@ class CapabilityExecutor:
         self,
         capabilities: CapabilityRegistry,
         permissions: PermissionEngine,
-        profiles: SandboxProfileRegistry,
+        profiles: ExecutionProfileRegistry,
         repositories: Any,
-        sandbox: Any,
+        execution: Any,
         skill_runtime: Any,
         tool_protocol: ToolProtocolRegistry | None = None,
     ) -> None:
@@ -24,7 +24,7 @@ class CapabilityExecutor:
         self.permissions = permissions
         self.profiles = profiles
         self.repositories = repositories
-        self.sandbox = sandbox
+        self.execution = execution
         self.skill_runtime = skill_runtime
         self.tool_protocol = tool_protocol or build_tool_protocol_registry()
         self.memory = None

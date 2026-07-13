@@ -53,8 +53,6 @@ class ManagementQueryService:
             "generatedSkills": self.capabilities.list_generated_skills(),
             "publishedSkills": self.capabilities.list_published_skills(),
             "providers": self.providers.list_providers(),
-            "profiles": self.service_control.list_profiles(),
-            "sandbox": self.service_control.sandbox_status(),
             "services": self.service_control.list_services(memory_status),
             "skills": self.capabilities.list_capabilities(),
             "toolContracts": self.capabilities.list_tool_contracts(),
@@ -72,7 +70,6 @@ class ManagementQueryService:
             "taskGraphs": self.governance.list_task_graphs(limit=12),
             "proposals": self.governance.list_proposals(limit=12),
             "pendingHostBridge": self.governance.list_pending_host_bridge_requests(),
-            "chatAccess": {"mode": "lan_guest", "bindingRequired": False},
             "externalSkills": self.list_external_skills(),
             "toolApprovalRequests": self.list_tool_approval_requests(limit=20),
         }
@@ -318,12 +315,6 @@ class ManagementQueryService:
         limit: int = 8,
     ) -> dict[str, Any]:
         return self.runtime.trace_memory(query=query, session_id=session_id, external_id=external_id, limit=limit)
-
-    def list_profiles(self) -> list[dict[str, Any]]:
-        return self.service_control.list_profiles()
-
-    def sandbox_status(self) -> dict[str, Any]:
-        return self.service_control.sandbox_status()
 
     def service_health(self) -> dict[str, Any]:
         return self.service_control.health_snapshot(self.runtime.memory_status())

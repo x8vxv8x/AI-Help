@@ -74,9 +74,9 @@
 - [services.py](/d:/AI-Help/backend/platform_core/orchestration/services.py)
   负责日志、控制、决策、产物、审批支撑。
 - 分析类任务
-  当前在 worker 中按 `discovery -> evaluation -> sandbox_probe -> implementation -> artifacts -> verification -> decision` 顺序执行。
+  当前在 worker 中按 `discovery -> evaluation -> runtime_probe -> implementation -> artifacts -> verification -> decision` 顺序执行。
 - `skill_build`
-  当前在 worker 中按 `discovery -> sandbox_probe -> skill_blueprint -> skill_files -> skill_spec -> artifact_build -> validation -> verification -> decision` 顺序执行，但已开始向目录式原生 skill 规范收口。
+  当前在 worker 中按 `discovery -> runtime_probe -> skill_blueprint -> skill_files -> skill_spec -> artifact_build -> validation -> verification -> decision` 顺序执行，并使用目录式原生 skill 规范。
 - planner role 调用
   当前会同步写入 `subagent_runs` 记录，并投影到 task graph 节点。
 - proposal 基线
@@ -122,7 +122,7 @@
 - 场景查询当前已经通过 `HeadlessQueryEngine` 进入：
   `context_build -> knowledge_preload -> planning -> route -> knowledge_enrich -> execute`
 - planning mode 当前以会话 metadata 形式进入场景状态，不再只靠外部文档约束。
-- chat access 当前采用局域网开发期免绑定模式，不再维护绑定记录和设备记录。
+- chat access 当前采用局域网开发期直连模式，不再维护绑定记录和设备记录。
 
 ## 6. 当前模型规划结构
 
@@ -200,8 +200,8 @@
 - 聚合事件查询与单个运行事件流
 - action audit、task graph、proposal、sub-agent 查询
 - host bridge pending 查询与完成回填
-- 原生 scene chat / scene command / chat device 绑定与激活接口
-- profiles 与沙箱状态查询
+- 原生 scene chat / scene command 接口
+- 本机执行状态、运行配置与服务状态查询
 - provider 目录与模型选择元数据查询
 - 能力目录与工具契约查询
 - provider 配置测试与模型接口查询
@@ -268,7 +268,7 @@
 - `services`
   提供服务清单、支持动作、脚本入口、可用运行配置。
 - `runtime config`
-  提供服务端口、沙箱连接、默认运行配置、内存后端、关键路径摘要。
+  提供服务端口、本机执行驱动、默认运行配置、内存后端、关键路径摘要。
 - `runtime maintenance`
   提供运行目录清理脚本、启动脚本、清理模式、托管目录摘要。
 - `provider catalog`

@@ -155,7 +155,7 @@ class PublishedSkillCatalog:
             "owner": "skill_runtime",
             "description": skill.get("purpose", ""),
             "routingDescription": skill.get("routingDescription") or skill.get("purpose", ""),
-            "defaultProfile": skill.get("sandboxProfile"),
+            "defaultProfile": skill.get("executionProfile"),
             "approvalRequired": False,
             "inputSchema": skill.get("inputSchema", {}),
             "sourceType": "native_skill",

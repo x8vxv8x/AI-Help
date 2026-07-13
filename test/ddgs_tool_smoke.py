@@ -21,12 +21,12 @@ class DummySkillRuntime:
         return None
 
 
-class DummySandbox:
+class DummyExecution:
     def create_tool_workspace(self, tool_id: str) -> Path:  # pragma: no cover
-        raise RuntimeError(f"Dummy sandbox cannot create workspace for {tool_id}")
+        raise RuntimeError(f"Dummy execution cannot create workspace for {tool_id}")
 
     def run_command(self, *args, **kwargs):  # pragma: no cover
-        raise RuntimeError("Dummy sandbox should not be called in ddgs_tool_smoke.py")
+        raise RuntimeError("Dummy execution should not be called in ddgs_tool_smoke.py")
 
 
 class FakeDDGS:
@@ -68,7 +68,7 @@ def main() -> None:
         profiles = build_profile_registry()
         permissions = PermissionEngine(capabilities, profiles, ROOT, root, root)
         repositories = SimpleNamespace(tasks=None, approvals=None, intel=None)
-        executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, DummySandbox(), DummySkillRuntime())
+        executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, DummyExecution(), DummySkillRuntime())
 
         search_result = executor.execute(
             CapabilityRequest(

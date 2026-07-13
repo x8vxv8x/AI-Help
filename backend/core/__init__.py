@@ -7,7 +7,7 @@ from .extension_protocol import (
     normalize_skill_package_record,
 )
 from .permissions import PermissionDecision, PermissionEngine
-from .profiles import SandboxProfileRegistry, SandboxProfileSpec, build_profile_registry
+from .profiles import ExecutionProfileRegistry, ExecutionProfileSpec, build_profile_registry
 from .tool_protocol import ToolProtocolRegistry, ToolProtocolSpec, build_tool_protocol_registry
 
 __all__ = [
@@ -18,8 +18,8 @@ __all__ = [
     "PermissionDecision",
     "PermissionEngine",
     "build_builtin_capability_entry",
-    "SandboxProfileRegistry",
-    "SandboxProfileSpec",
+    "ExecutionProfileRegistry",
+    "ExecutionProfileSpec",
     "build_skill_capability_entries",
     "build_skill_lifecycle",
     "ToolProtocolRegistry",

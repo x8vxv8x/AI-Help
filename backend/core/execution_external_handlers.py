@@ -119,18 +119,18 @@ class ExternalCapabilityHandlers(HandlerBase):
         if not command and not normalized_commands:
             return {"ok": False, "error": "missing browser command", "reply_text": "浏览器工具需要 command 或 commands。"}
         if normalized_commands:
-            result = self.owner.sandbox.run_browser_commands(
-                decision.profile_id or settings.scene_browser_profile,
+            result = self.owner.execution.run_browser_commands(
                 normalized_commands,
                 timeout=int(request.payload.get("timeoutSeconds") or 60),
+                profile_id=decision.profile_id or settings.scene_browser_profile,
             )
             if result.get("ok"):
                 result["reply_text"] = f'浏览器批量执行完成，共 {len(result.get("results") or [])} 步。'
             return result
-        result = self.owner.sandbox.run_browser_command(
-            decision.profile_id or settings.scene_browser_profile,
+        result = self.owner.execution.run_browser_command(
             command,
             timeout=int(request.payload.get("timeoutSeconds") or 60),
+            profile_id=decision.profile_id or settings.scene_browser_profile,
         )
         if result.get("ok"):
             result["reply_text"] = str(result.get("output") or "浏览器指令执行完成。").strip() or "浏览器指令执行完成。"

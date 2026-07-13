@@ -46,12 +46,12 @@ class Orchestrator:
             raise KeyError(f"Task not found: {task_id}")
 
         provider = self.provider_gateway.get_provider(provider_id or task["preferredProvider"])
-        sandbox_profile = profile_id or settings.platform_default_profile
+        execution_profile = profile_id or settings.platform_default_profile
         run = self.runs.create(
             {
                 "taskId": task["id"],
                 "providerId": provider["id"],
-                "profileId": sandbox_profile,
+                "profileId": execution_profile,
             }
         )
         self.tasks.update(task["id"], apply_task_status(task, "running"))

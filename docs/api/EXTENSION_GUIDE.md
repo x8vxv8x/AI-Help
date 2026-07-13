@@ -10,7 +10,7 @@
 
 1. 在 [tool_protocol.py](/d:/AI-Help/backend/core/tool_protocol.py) 注册工具契约。
 2. 检查它的能力事实是否应出现在统一能力目录中。
-3. 如需 Neo Python 执行，在 `backend/core/tool_scripts.py` 增加脚本。
+3. 如需本机 Python 工具执行，在工具协议和对应 execution handler 中增加能力。
 4. 在能力分组处理器中落地执行：
    - [execution_scene_handlers.py](/d:/AI-Help/backend/core/execution_scene_handlers.py)
    - [execution_external_handlers.py](/d:/AI-Help/backend/core/execution_external_handlers.py)

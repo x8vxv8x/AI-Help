@@ -15,9 +15,9 @@ from backend.shared import settings
 from backend.utils import ensure_dir, write_json
 
 
-class DummySandbox:
+class DummyExecution:
     def run_command(self, *args, **kwargs):  # pragma: no cover - smoke only
-        raise RuntimeError("DummySandbox.run_command should not be called in skill_boundary_smoke.py")
+        raise RuntimeError("DummyExecution.run_command should not be called in skill_boundary_smoke.py")
 
 
 def make_base_spec() -> dict:
@@ -38,7 +38,7 @@ def make_base_spec() -> dict:
             "pythonDependencyAccess": [],
         },
         "implementation": {
-            "kind": "sandbox_module",
+            "kind": "local_module",
             "runtime": "python",
             "entry": "runner/main.py",
             "validation": "tests/validate.py",
@@ -69,8 +69,8 @@ def _write_native_skill(root: Path, *, label: str, status: str = "published", ne
             "title": label,
             "purpose": "native skill smoke",
             "runtime": "python",
-            "sandbox_profile": settings.scene_default_profile,
-            "implementation_kind": "sandbox_module",
+            "execution_profile": settings.scene_default_profile,
+            "implementation_kind": "local_module",
             "entry": "runner/main.py",
             "validation": "tests/validate.py",
             "source_kind": "native",
@@ -122,7 +122,7 @@ def main() -> None:
 
     runtime = SkillRuntime(
         published_dir=root / "published",
-        sandbox=DummySandbox(),
+        execution=DummyExecution(),
         data_dir=root / "data",
         scene_runs_dir=root / "scene_runs",
     )

@@ -29,12 +29,12 @@ class DummySkillRuntime:
         return None
 
 
-class DummySandbox:
-    def create_tool_workspace(self, tool_id: str) -> Path:  # pragma: no cover - only for tools that need Neo
-        raise RuntimeError(f"Dummy sandbox cannot create workspace for {tool_id}")
+class DummyExecution:
+    def create_tool_workspace(self, tool_id: str) -> Path:  # pragma: no cover - only for subprocess tools
+        raise RuntimeError(f"Dummy execution cannot create workspace for {tool_id}")
 
     def run_command(self, *args, **kwargs):  # pragma: no cover
-        raise RuntimeError("Dummy sandbox should not be called in tool_protocol_smoke.py")
+        raise RuntimeError("Dummy execution should not be called in tool_protocol_smoke.py")
 
 
 class FakeMemory:
@@ -125,7 +125,7 @@ def main() -> None:
     profiles = build_profile_registry()
     permissions = PermissionEngine(capabilities, profiles, ROOT, root, root)
     repositories = SimpleNamespace(tasks=None, approvals=None, intel=None, tool_approval_requests=InMemoryToolApprovalRequests())
-    executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, DummySandbox(), DummySkillRuntime(), tool_protocol=tool_protocol)
+    executor = CapabilityExecutor(capabilities, permissions, profiles, repositories, DummyExecution(), DummySkillRuntime(), tool_protocol=tool_protocol)
     executor.attach_memory(FakeMemory())
 
     target_file = root / "note.txt"

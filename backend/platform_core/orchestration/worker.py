@@ -101,7 +101,7 @@ class RunWorkflowWorker:
             return
 
         runtime_probe = self._inspect_runtime(run_id, task, profile_id, workspace_path)
-        if self._checkpoint(run_id, task, "sandbox_probe"):
+        if self._checkpoint(run_id, task, "runtime_probe"):
             return
 
         implementation = self._run_subagent(
@@ -111,7 +111,7 @@ class RunWorkflowWorker:
             "implementer",
             {
                 "evaluation": evaluation["content"],
-                "sandboxProfile": profile_id,
+                "executionProfile": profile_id,
                 "workspacePath": str(workspace_path),
             },
             debug=debug_planner,
@@ -173,7 +173,7 @@ class RunWorkflowWorker:
             return
 
         runtime_probe = self._inspect_runtime(run_id, task, profile_id, workspace_path)
-        if self._checkpoint(run_id, task, "sandbox_probe"):
+        if self._checkpoint(run_id, task, "runtime_probe"):
             return
 
         planner_context = {"workspacePath": str(workspace_path), "runtimeProbe": runtime_probe}
@@ -297,7 +297,7 @@ class RunWorkflowWorker:
         review_bundle = self.capability_executor.execute(
             CapabilityRequest(
                 actor="platform",
-                capability_id="sandbox.write_skill_review",
+                capability_id="local_execution.write_skill_review",
                 profile_id=profile_id,
                 payload={"workspace_path": str(workspace_path), "skill": {**spec, **artifact}},
                 context={"run_id": run_id, "task_id": task["id"]},
@@ -358,7 +358,7 @@ class RunWorkflowWorker:
                     "triggerExamples": spec.get("triggerExamples", []),
                     "protocolVersion": artifact["protocolVersion"],
                     "runtimeKind": artifact["runtimeKind"],
-                    "sandboxProfile": spec.get("sandboxProfile"),
+                    "executionProfile": spec.get("executionProfile"),
                     "inputSchema": spec.get("inputSchema", {}),
                     "outputSchema": spec.get("outputSchema", {}),
                     "permissions": artifact.get("projected", {}).get("permissions", {}),
@@ -425,7 +425,7 @@ class RunWorkflowWorker:
         runtime_probe = self.capability_executor.execute(
             CapabilityRequest(
                 actor="platform",
-                capability_id="sandbox.inspect_python_runtime",
+                capability_id="local_execution.inspect_python_runtime",
                 profile_id=profile_id,
                 payload={"workspace_path": str(workspace_path)},
                 context={"run_id": run_id, "task_id": task["id"]},
@@ -434,13 +434,13 @@ class RunWorkflowWorker:
         self.runs.append_stage(
             run_id,
             {
-                "name": "sandbox_probe",
+                "name": "runtime_probe",
                 "status": "completed" if runtime_probe["ok"] else "failed",
                 "output": runtime_probe,
                 "timestamp": now_iso(),
             },
         )
-        self.logger.publish(run_id, "sandbox_probe", f'Python runtime probe: {runtime_probe.get("output")}')
+        self.logger.publish(run_id, "runtime_probe", f'Python runtime probe: {runtime_probe.get("output")}')
         return runtime_probe
 
     def _record_stage(self, run_id: str, name: str, output: dict[str, Any]) -> None:

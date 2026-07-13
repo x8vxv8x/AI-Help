@@ -133,24 +133,13 @@
           <div class="muted">默认走场景核。复杂治理继续留在控制台。</div>
         </div>
         <div class="status">
-          <div class="chip" id="device-chip">设备：未绑定</div>
+          <div class="chip" id="access-chip">局域网直连</div>
           <div class="chip" id="memory-chip">长期记忆：未知</div>
           <div class="chip" id="plan-chip">计划模式：关闭</div>
         </div>
       </section>
 
-      <section class="card" id="auth-card">
-        <div id="auth-message">正在检查设备授权...</div>
-        <div id="auth-login" class="hidden" style="margin-top:12px;display:grid;gap:10px;">
-          <label>
-            登录密码
-            <input id="login-password" type="password" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;" />
-          </label>
-          <button class="primary" type="button" id="login-button">使用密码续期登录</button>
-        </div>
-      </section>
-
-      <section class="layout hidden" id="chat-layout">
+      <section class="layout" id="chat-layout">
         <aside class="card">
           <div class="row" style="justify-content: space-between; align-items: center;">
             <strong>会话</strong>
@@ -183,8 +172,6 @@
 
     <script>
       const state = {
-        authorized: false,
-        deviceFingerprint: "",
         currentSessionId: localStorage.getItem("aihelp_chat_session") || "",
         sessions: {},
       };
@@ -200,27 +187,8 @@
         return `chat_${Date.now()}`;
       }
 
-      function getOrCreateDeviceKey() {
-        let value = localStorage.getItem("aihelp_chat_device_key");
-        if (!value) {
-          const bytes = new Uint8Array(24);
-          crypto.getRandomValues(bytes);
-          value = [...bytes].map((item) => item.toString(16).padStart(2, "0")).join("");
-          localStorage.setItem("aihelp_chat_device_key", value);
-        }
-        return value;
-      }
-
-      async function sha256(text) {
-        const data = new TextEncoder().encode(text);
-        const digest = await crypto.subtle.digest("SHA-256", data);
-        return [...new Uint8Array(digest)].map((item) => item.toString(16).padStart(2, "0")).join("");
-      }
-
-      async function authFetch(url, options = {}) {
-        const headers = new Headers(options.headers || {});
-        headers.set("X-AI-Help-Device", state.deviceFingerprint);
-        const response = await fetch(url, { ...options, headers, credentials: "include" });
+      async function apiFetch(url, options = {}) {
+        const response = await fetch(url, options);
         const body = await response.json().catch(() => ({ detail: "Request failed" }));
         if (!response.ok) throw new Error(body.detail || body.error || "Request failed");
         return body;
@@ -270,27 +238,10 @@
       }
 
       async function loadSession(sessionId) {
-        const payload = await authFetch(`/api/scene/sessions/${encodeURIComponent(sessionId)}`);
+        const payload = await apiFetch(`/api/scene/sessions/${encodeURIComponent(sessionId)}`);
         state.sessions[sessionId] = payload;
         renderSessions();
         renderMessages();
-      }
-
-      async function ensureAuthorized() {
-        state.deviceFingerprint = await sha256(`${navigator.userAgent}|${getOrCreateDeviceKey()}`);
-        try {
-          const me = await authFetch("/api/scene/access/me");
-          $("device-chip").textContent = `设备：${me.device.label}`;
-          $("memory-chip").textContent = `长期记忆：${me.memoryEnabled ? "已启用" : "未启用"}`;
-          return true;
-        } catch (error) {
-          $("auth-message").textContent = `授权检查失败：${error.message}`;
-          return false;
-        }
-      }
-
-      async function loginWithPassword() {
-        $("auth-message").textContent = "当前开发期局域网模式不需要登录。";
       }
 
       async function sendMessage() {
@@ -309,7 +260,7 @@
         input.value = "";
         setFeedback("正在处理...");
         try {
-          const payload = await authFetch("/api/scene/chat", {
+          const payload = await apiFetch("/api/scene/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ sessionId: state.currentSessionId, message }),
@@ -329,7 +280,7 @@
         }
         setFeedback(`正在执行 ${command} ...`);
         try {
-          const payload = await authFetch("/api/scene/commands", {
+          const payload = await apiFetch("/api/scene/commands", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ sessionId: state.currentSessionId, command }),
@@ -349,10 +300,7 @@
       }
 
       document.addEventListener("DOMContentLoaded", async () => {
-        const ok = await ensureAuthorized();
-        if (!ok) return;
-        $("auth-card").classList.add("hidden");
-        $("chat-layout").classList.remove("hidden");
+        $("memory-chip").textContent = "长期记忆：未启用";
         if (!state.currentSessionId) {
           state.currentSessionId = createSessionId();
           localStorage.setItem("aihelp_chat_session", state.currentSessionId);
@@ -361,7 +309,6 @@
         renderSessions();
         renderMessages();
         $("send-button").onclick = sendMessage;
-        $("login-button").onclick = loginWithPassword;
         $("composer").addEventListener("keydown", (event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();

@@ -223,7 +223,7 @@ AI-Help 的终极目标不是单纯的控制台，也不是单纯的任务执行
 3. relevance filtering
 4. 多角色评审
 5. patch candidate
-6. sandbox validation
+6. local runtime validation
 7. proposal bundle
 8. human approval
 9. controlled publish

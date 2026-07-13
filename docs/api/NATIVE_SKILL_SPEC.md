@@ -27,7 +27,7 @@
 - `skill.version`
 - `skill.author`
 - `skill.runtime`
-- `skill.sandbox_profile`
+- `skill.execution_profile`
 - `skill.implementation_kind`
 - `skill.entry`
 - `skill.validation`
@@ -50,8 +50,8 @@ id = "local_text_file_read"
 title = "Local Text File Read Skill"
 purpose = "读取允许目录内的文本文件内容。"
 runtime = "python"
-sandbox_profile = "python-default"
-implementation_kind = "sandbox_module"
+execution_profile = "python-default"
+implementation_kind = "local_module"
 entry = "runner/main.py"
 validation = "tests/validate.py"
 source_kind = "native"

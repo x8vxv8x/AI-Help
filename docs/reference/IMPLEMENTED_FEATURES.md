@@ -65,14 +65,14 @@
 
 - 聚合管理查询
 - 会话列表、记忆状态、记忆事件、记忆追踪查询
-- profiles、沙箱状态、能力目录、工具契约查询
+- 本机执行状态、能力目录、工具契约查询
 - provider 列表、配置保存、配置测试、模型选择元数据查询
 - 生成技能列表与已发布技能列表查询
 - 任务、情报、运行、审批、会话、provider、服务、技能详情查询
 - 统一动作目录查询与统一动作执行
 - action audit、task graph、proposal、sub-agent 查询
 - 宿主机 bridge 待处理请求与回填完成接口
-- chat device 绑定、激活、查询与撤销接口
+- 局域网直连 scene chat 与 scene command 接口
 - 单个运行的事件回放与实时事件流
 
 ## 7. 当前已实现的统一控制面协议
@@ -103,7 +103,7 @@
 - 平台运行已接入 `PlatformAgentLoop`
 - 已支持 planning mode 基线
 - 已支持 knowledge-on-demand 基线
-- 已支持 chat device 绑定基线
+- 已支持局域网直连 scene chat API 基线
 - 已支持原生 scene chat API 基线
 - 任务运行会持久化 task graph
 - planner role 调用会持久化 sub-agent run 记录

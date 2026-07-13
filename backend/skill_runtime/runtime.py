@@ -16,17 +16,17 @@ class SkillRuntime:
     def __init__(
         self,
         published_dir: Path | None = None,
-        sandbox: Any | None = None,
+        execution: Any | None = None,
         data_dir: Path | None = None,
         scene_runs_dir: Path | None = None,
         scene_profile_id: str | None = None,
         tool_approval_requests: Any | None = None,
     ) -> None:
-        if sandbox is None:
-            raise RuntimeError("SkillRuntime requires a Neo sandbox.")
+        if execution is None:
+            raise RuntimeError("SkillRuntime requires a local execution service.")
         self.published_dir = published_dir or settings.published_skills_dir
         self.external_dir = settings.external_skills_dir
-        self.sandbox = sandbox
+        self.local_execution = execution
         self.data_dir = data_dir or settings.data_dir
         self.scene_runs_dir = scene_runs_dir or settings.scene_skill_runs_dir
         self.scene_profile_id = scene_profile_id or settings.scene_default_profile
@@ -54,7 +54,7 @@ class SkillRuntime:
             projector=self.projector,
         )
         self.execution = SkillExecutionService(
-            sandbox=self.sandbox,
+            execution=self.local_execution,
             scene_runs_dir=self.scene_runs_dir,
             scene_profile_id=self.scene_profile_id,
             catalog=self.catalog,

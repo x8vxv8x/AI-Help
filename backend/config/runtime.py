@@ -11,7 +11,7 @@ from .toml_io import bootstrap_local_configs, read_toml
 DEFAULT_CONFIG_FILES = [
     "app.toml",
     "provider.toml",
-    "sandbox.toml",
+    "execution.toml",
     "memory.toml",
     "skill.toml",
 ]
@@ -165,7 +165,7 @@ class RuntimeConfig:
 
     @property
     def local_execution_timeout(self) -> float:
-        return float(self._sandbox().get("local", {}).get("timeout") or 30.0)
+        return float(self._execution().get("local", {}).get("timeout") or 30.0)
 
     @property
     def platform_default_profile(self) -> str:
@@ -253,8 +253,8 @@ class RuntimeConfig:
     def _server(self) -> dict[str, Any]:
         return self.data.get("server", {})
 
-    def _sandbox(self) -> dict[str, Any]:
-        return self.data.get("sandbox", {})
+    def _execution(self) -> dict[str, Any]:
+        return self.data.get("execution", {})
 
     def _profiles(self) -> dict[str, Any]:
         return self.data.get("profiles", {})

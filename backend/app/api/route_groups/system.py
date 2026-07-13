@@ -145,14 +145,6 @@ def build_system_router() -> APIRouter:
             raise HTTPException(status_code=404, detail="Provider not found")
         return provider
 
-    @router.get("/profiles", response_model=list[dict[str, Any]])
-    def list_profiles(management=Depends(management_dep)) -> list[dict[str, Any]]:
-        return management.list_profiles()
-
-    @router.get("/sandbox", response_model=dict[str, Any])
-    def sandbox_status(management=Depends(management_dep)) -> dict[str, Any]:
-        return management.sandbox_status()
-
     @router.get("/capabilities", response_model=list[dict[str, Any]])
     def list_capabilities(management=Depends(management_dep)) -> list[dict[str, Any]]:
         return management.list_capabilities()

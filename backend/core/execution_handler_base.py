@@ -23,12 +23,12 @@ class HandlerBase:
         timeout: int,
         workspace_path: Path | None = None,
     ) -> dict[str, Any]:
-        workspace = workspace_path or self.owner.sandbox.create_tool_workspace(tool_id)
+        workspace = workspace_path or self.owner.execution.create_tool_workspace(tool_id)
         runner_path = workspace / "tool_runner.py"
         payload_path = workspace / "tool_payload.json"
         runner_path.write_text(source_code, encoding="utf-8")
         write_json(payload_path, payload)
-        completed = self.owner.sandbox.run_command(profile_id, workspace, ["python", "tool_runner.py", "tool_payload.json"], timeout=timeout)
+        completed = self.owner.execution.run_command(workspace, ["python", "tool_runner.py", "tool_payload.json"], timeout=timeout, profile_id=profile_id)
         if not completed["ok"]:
             error_text = completed["stderr"] or completed["stdout"] or f"{tool_id} failed."
             return {"ok": False, "error": error_text, "reply_text": error_text}

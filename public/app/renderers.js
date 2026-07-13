@@ -46,8 +46,8 @@ function renderHealth(data) {
     },
     {
       title: "本机执行",
-      summary: data.sandbox?.driver === "local-subprocess" ? "当前命令和技能验证直接在本机进程中执行。" : "当前没有检测到本机执行驱动。",
-      meta: `driver=${data.sandbox?.driver ?? "unknown"} · endpoint=${data.sandbox?.endpoint ?? "unknown"}`,
+      summary: data.runtimeConfig?.execution?.driver === "local-subprocess" ? "当前命令和技能验证直接在本机进程中执行。" : "当前没有检测到本机执行驱动。",
+      meta: `driver=${data.runtimeConfig?.execution?.driver ?? "unknown"} · workspace=${data.runtimeConfig?.execution?.workspacesDir ?? "unknown"}`,
     },
     {
       title: "场景核",
@@ -71,7 +71,7 @@ function renderRunningRuns(selector, items) {
   fillList(selector, items.map((item) => ({
     title: item.taskTitle,
     summary: `run=${item.runId}\nworkspace=${item.workspacePath ?? "未创建"}`,
-    meta: `provider=${item.providerId} · profile=${item.profileId} · status=${getRunState(item).status ?? item.status} · control=${getRunState(item).control ?? item.controlState} · stage=${getRunState(item).latestStage ?? item.latestStage ?? "waiting"}`,
+    meta: `provider=${item.providerId} · status=${getRunState(item).status ?? item.status} · control=${getRunState(item).control ?? item.controlState} · stage=${getRunState(item).latestStage ?? item.latestStage ?? "waiting"}`,
   })), "当前没有正在运行中的任务。");
 }
 
@@ -90,7 +90,7 @@ function renderDashboardAttention(data) {
   data.runs.filter((item) => ["failed", "canceled"].includes(getRunState(item).label ?? item.status)).slice(0, 3).forEach((item) => cards.push({
     title: `异常运行: ${item.id}`,
     summary: `decision=${getRunState(item).decision ?? item.decision ?? "unknown"}`,
-    meta: `status=${getRunState(item).label ?? item.status} · profile=${item.profileId}`,
+    meta: `status=${getRunState(item).label ?? item.status}`,
   }));
   data.sessions.filter((session) => session.metadata?.lastMissingSkills?.length).slice(0, 3).forEach((session) => cards.push({
     title: `能力缺口: ${session.title || session.id}`,
@@ -110,29 +110,6 @@ function renderDashboardSessions(sessions) {
       detailUrl: `/api/sessions/${session.id}`,
     };
   }), "还没有场景会话。");
-}
-
-function renderSandbox(selector, sandbox, limit = 8) {
-  const cards = [];
-  if (sandbox) {
-    cards.push({
-      title: "运行时配置",
-      summary: `dockerBin=${sandbox.dockerBin}\ndockerConfig=${sandbox.dockerConfigDir}\nworkspaces=${sandbox.workspacesDir}\nsceneRuns=${sandbox.sceneRunsDir}\ndataMount=${sandbox.dataMountSource} -> ${sandbox.dataMountTarget}`,
-      meta: `driver=${sandbox.driver} · image=${sandbox.image} · sceneProfile=${sandbox.sceneProfileId}`,
-    });
-    (sandbox.recentExecutions ?? []).slice(0, limit).forEach((item, index) => {
-      const mounts = (item.mounts ?? []).length
-        ? item.mounts.map((mount) => `${mount.source} -> ${mount.target}${mount.readOnly ? " (ro)" : ""}`).join(" | ")
-        : "无额外挂载";
-      const output = item.ok ? (item.stdoutPreview || "执行成功") : (item.stderrPreview || item.stdoutPreview || "执行失败");
-      cards.push({
-        title: `执行 ${index + 1}`,
-        summary: `workspace=${item.workspacePath}\ncommand=${item.commandPreview}\nmounts=${mounts}\n${output}`,
-        meta: `profile=${item.profileId} · ok=${item.ok} · code=${item.returncode ?? "n/a"} · cwd=${item.cwd}`,
-      });
-    });
-  }
-  fillList(selector, cards, "当前没有可展示的沙盒信息。");
 }
 
 export function syncProviderForm() {
@@ -186,7 +163,7 @@ function renderSceneWelcome(data) {
     { label: "会话数量", value: String(data.sessions.length) },
     { label: "已发布技能", value: String(data.publishedSkills.length) },
     { label: "当前 provider 数", value: String(data.providers.length) },
-    { label: "场景默认 Docker Profile", value: data.sandbox?.sceneProfileId ?? "unknown" },
+    { label: "执行模式", value: data.runtimeConfig?.execution?.driver ?? "local-subprocess" },
   ]);
   fillNotes("#scene-welcome-notes", [
     "场景核当前围绕会话、模型路由、技能调用与缺口回流来工作。",
@@ -269,7 +246,7 @@ function renderPlatformOverview(data) {
     ...data.runs.slice(0, 4).map((run) => ({
       title: `运行 ${run.id}`,
       summary: `decision=${getRunState(run).decision ?? run.decision ?? "running"}\nworkspace=${run.workspacePath ?? "未创建"}`,
-      meta: `status=${getRunState(run).label ?? run.status} · control=${getRunState(run).control ?? run.controlState} · profile=${run.profileId}`,
+      meta: `status=${getRunState(run).label ?? run.status} · control=${getRunState(run).control ?? run.controlState}`,
     })),
     ...data.approvals.slice(0, 3).map((approval) => ({
       title: `审批 ${approval.id}`,
@@ -446,7 +423,7 @@ function renderRuns(runs, tasks, actions) {
     return {
       title: task?.title ?? run.taskId,
       summary: `run=${run.id}\ndecision=${decision}\nworkspace=${run.workspacePath ?? "未创建"}\nstages=${(run.stages ?? []).map((stage) => stage.name).join(" -> ") || "无"}`,
-      meta: `${run.providerId} · ${run.profileId} · ${state.control ?? run.controlState ?? "active"} · ${new Date(run.updatedAt).toLocaleString()}`,
+      meta: `${run.providerId} · ${state.control ?? run.controlState ?? "active"} · ${new Date(run.updatedAt).toLocaleString()}`,
       detailUrl: `/api/runs/${run.id}`,
       actions: [
         { label: "查看日志", onClick: () => actions.openLogStream(run.id) },
@@ -593,35 +570,6 @@ function renderToolApprovalRequests(items, actions) {
   })), "当前没有待处理的外部 skill 运行审批请求。");
 }
 
-function renderCapabilityRegistry(items) {
-  fillList("#capability-registry", items.map((item) => ({
-    title: item.id,
-    summary: item.description,
-    meta: `owner=${item.owner} · kind=${item.kind} · source=${item.sourceType ?? "builtin"} · sourceKind=${item.sourceKind ?? "builtin"} · defaultProfile=${item.defaultProfile ?? "host"} · approvalRequired=${item.approvalRequired} · risk=${item.riskLevel ?? "low"} · readOnly=${item.readOnly ?? true}`,
-  })), "当前没有注册能力。");
-}
-
-function renderProfiles(items) {
-  fillList("#profile-list", items.map((profile) => ({
-    title: profile.label,
-    summary: `${profile.description}\nallowedCapabilities=${(profile.allowedCapabilities ?? []).join(", ") || "无"}`,
-    meta: `id=${profile.id} · network=${profile.network} · writes=${profile.writes}`,
-  })), "当前没有 profile。");
-  fillNotes("#permission-notes", [
-    "开发期执行默认走本机进程，不再依赖 Neo profile。",
-    "capability request 仍作为工具与技能调用的统一入口保留。",
-  ]);
-}
-
-function renderChatAccess(data) {
-  const access = data.chatAccess ?? {};
-  fillKv("#chat-access-summary", [
-    { label: "模式", value: access.mode ?? "lan_guest" },
-    { label: "设备绑定", value: access.bindingRequired === true ? "启用" : "关闭" },
-    { label: "入口", value: "/chat" },
-  ]);
-}
-
 function syncMemorySessionOptions(sessions) {
   const current = els.memoryTraceSession.value;
   els.memoryTraceSession.innerHTML = "";
@@ -667,7 +615,7 @@ function renderDiagnostics(data) {
     { label: "健康检查", value: S.health.ok ? "ok" : "failed" },
     { label: "Dashboard 接口", value: "GET /api/dashboard" },
     { label: "Provider 配置", value: "GET /api/actions + POST /api/actions/execute" },
-    { label: "Docker 驱动", value: data.sandbox?.driver ?? "unknown" },
+    { label: "执行驱动", value: data.runtimeConfig?.execution?.driver ?? "local-subprocess" },
     { label: "长期记忆后端", value: data.memory?.status?.backend ?? "unknown" },
     { label: "长期记忆监控", value: data.memory?.status?.dashboard?.url ?? "未配置" },
   ]);
@@ -725,7 +673,6 @@ export function renderAll(data, actions) {
   renderRunningRuns("#running-runs", data.runningRuns ?? []);
   renderDashboardAttention(data);
   renderDashboardSessions(data.sessions ?? []);
-  renderSandbox("#dashboard-sandbox", data.sandbox, 4);
   renderSceneWelcome(data);
   renderSessions(data.sessions ?? []);
   renderSceneCapabilities(data);
@@ -744,11 +691,7 @@ export function renderAll(data, actions) {
   renderActionAudits(data.actionAudits ?? []);
   renderTaskGraphs(data.taskGraphs ?? []);
   renderProposals(data.proposals ?? []);
-  renderCapabilityRegistry(data.skills ?? []);
-  renderProfiles(data.profiles ?? []);
-  renderSandbox("#sandbox-runtime", data.sandbox, 8);
   renderHostBridgePending(data.pendingHostBridge ?? [], actions);
-  renderChatAccess(data, actions);
   renderMemory(data);
   renderDiagnostics(data);
 }

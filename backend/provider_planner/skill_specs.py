@@ -66,7 +66,7 @@ def default_skill_spec(task: dict[str, Any]) -> dict[str, Any]:
                 "pythonDependencyAccess": [],
             },
             "implementation": {
-                "kind": "sandbox_module",
+                "kind": "local_module",
                 "runtime": "python",
                 "entry": "runner/main.py",
                 "validation": "tests/validate.py",
@@ -126,7 +126,7 @@ def default_skill_spec(task: dict[str, Any]) -> dict[str, Any]:
                 "pythonDependencyAccess": [],
             },
             "implementation": {
-                "kind": "sandbox_module",
+                "kind": "local_module",
                 "runtime": "python",
                 "entry": "runner/main.py",
                 "validation": "tests/validate.py",
@@ -152,7 +152,7 @@ def default_skill_spec(task: dict[str, Any]) -> dict[str, Any]:
         "inputs": {"type": "object", "properties": {}, "required": []},
         "outputs": {"type": "object", "properties": {}, "required": []},
         "permissions": {"hostAccess": [], "networkAccess": [], "pythonDependencyAccess": []},
-        "implementation": {"kind": "sandbox_module", "runtime": "python", "entry": "", "validation": "", "files": []},
+        "implementation": {"kind": "local_module", "runtime": "python", "entry": "", "validation": "", "files": []},
         "configSchema": {"type": "object", "properties": {}, "required": []},
         "sourceKind": "generated",
         "status": "draft",

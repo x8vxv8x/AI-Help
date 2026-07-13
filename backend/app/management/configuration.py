@@ -19,15 +19,9 @@ class ConfigManagementService:
                 "publicBaseUrl": settings.chat_public_base_url,
                 "requireDeviceBinding": False,
             },
-            "sandbox": {
+            "execution": {
                 "driver": "local-subprocess",
                 "timeoutSeconds": settings.local_execution_timeout,
-            },
-            "profiles": {
-                "platformDefault": settings.platform_default_profile,
-                "platformHeavy": settings.platform_heavy_profile,
-                "sceneDefault": settings.scene_default_profile,
-                "sceneBrowser": settings.scene_browser_profile,
             },
             "memory": {
                 "enabled": settings.memory_enabled,

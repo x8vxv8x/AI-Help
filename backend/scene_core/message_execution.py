@@ -26,7 +26,7 @@ class SceneCapabilityService:
 
         skill_manifest = self.capability_executor.skill_runtime.resolve_skill(skill_id)
         payload = self._build_generated_skill_payload(skill_id, skill_manifest, session, context)
-        profile_id = str((skill_manifest or {}).get("sandboxProfile") or settings.scene_default_profile).strip() or settings.scene_default_profile
+        profile_id = str((skill_manifest or {}).get("executionProfile") or settings.scene_default_profile).strip() or settings.scene_default_profile
         result = self.capability_executor.execute(
             CapabilityRequest(
                 actor="scene",

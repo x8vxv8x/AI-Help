@@ -171,7 +171,7 @@ def build_skill_capability_entries(skill: dict[str, Any]) -> list[dict[str, Any]
         "owner": "skill_runtime",
         "description": description,
         "routingDescription": routing_description,
-        "defaultProfile": normalized.get("sandboxProfile"),
+        "defaultProfile": normalized.get("executionProfile"),
         "approvalRequired": False,
         "inputSchema": normalized.get("inputSchema", {}),
         "sourceType": "skill_package",

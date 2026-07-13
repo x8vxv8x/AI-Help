@@ -1,29 +1,11 @@
 from __future__ import annotations
 
-import hashlib
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..schemas import SceneChatRequest, SceneCommandRequest
 from .common import scene_dep
-
-
-def _device_fingerprint(request: Request) -> str | None:
-    value = request.headers.get("X-AI-Help-Device", "").strip()
-    return value or None
-
-
-def _guest_chat_device(request: Request) -> dict[str, Any]:
-    fingerprint = _device_fingerprint(request) or (request.client.host if request.client else "guest")
-    normalized = str(fingerprint or "guest").strip() or "guest"
-    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
-    return {
-        "id": f"guest_{digest}",
-        "label": "Guest Chat",
-        "deviceFingerprint": normalized,
-        "status": "active",
-    }
 
 
 def _scene_session_payload(session_id: str, *, provider_id: str | None, user_id: str) -> dict[str, Any]:
@@ -40,34 +22,20 @@ def _scene_session_payload(session_id: str, *, provider_id: str | None, user_id:
 def build_scene_router() -> APIRouter:
     router = APIRouter()
 
-    @router.get("/scene/access/me", response_model=dict[str, Any])
-    def me(request: Request, scene=Depends(scene_dep)) -> dict[str, Any]:
-        device = _guest_chat_device(request)
-        memory_enabled = bool(scene.memory.status().get("enabled")) if hasattr(scene, "memory") else False
-        return {
-            "authorized": True,
-            "bindingRequired": False,
-            "device": device,
-            "memoryEnabled": memory_enabled,
-        }
-
     @router.post("/scene/chat", response_model=dict[str, Any])
     def scene_chat(
         payload: SceneChatRequest,
-        request: Request,
         scene=Depends(scene_dep),
     ) -> dict[str, Any]:
-        device = _guest_chat_device(request)
-        session_id = payload.sessionId or f"chat_{device['id']}"
+        session_id = payload.sessionId or "chat_lan_guest"
         return scene.handle_payload(
-            _scene_session_payload(session_id, provider_id=None, user_id=device["id"]),
+            _scene_session_payload(session_id, provider_id=None, user_id="lan_guest"),
             payload.message,
         )
 
     @router.get("/scene/sessions/{session_id}", response_model=dict[str, Any])
     def get_scene_session(
         session_id: str,
-        request: Request,
         scene=Depends(scene_dep),
     ) -> dict[str, Any]:
         session = scene.sessions.get_session(session_id)
@@ -78,11 +46,9 @@ def build_scene_router() -> APIRouter:
     @router.post("/scene/commands", response_model=dict[str, Any])
     def scene_command(
         payload: SceneCommandRequest,
-        request: Request,
         scene=Depends(scene_dep),
     ) -> dict[str, Any]:
-        device = _guest_chat_device(request)
-        session = scene.sessions.ensure_session(_scene_session_payload(payload.sessionId, provider_id=None, user_id=device["id"]))
+        session = scene.sessions.ensure_session(_scene_session_payload(payload.sessionId, provider_id=None, user_id="lan_guest"))
         command = payload.command.strip()
         lowered = command.lower()
         if lowered == "/memory status":

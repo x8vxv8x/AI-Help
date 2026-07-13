@@ -41,8 +41,6 @@
 - `GET /api/providers`
 - `GET /api/providers/{provider_id}/models`
 - `GET /api/providers/{provider_id}`
-- `GET /api/profiles`
-- `GET /api/sandbox`
 - `GET /api/capabilities`
 - `GET /api/tool-contracts`
 
@@ -59,8 +57,6 @@
   - `/memory off`
   - `/compress`
   - `/help`
-- `GET /api/scene/access/me`
-  读取当前局域网访客设备状态
 
 ## 3. 统一控制接口
 
@@ -130,7 +126,7 @@
 - 当前 WebUI 仍主要依赖 `/api/dashboard` 做页面装配，但动作执行和运行日志链路已经开始直接消费独立接口
 - 后续桌面控制台应优先复用独立详情接口、动作接口与事件接口
 - 开发期局域网访问默认放开，聊天入口不再要求设备绑定
-- Cloudflare Tunnel、绑定链接有效期与 cookie 生命周期配置已移除
+- 公网隧道、绑定链接有效期与 cookie 生命周期配置已移除
 
 ## 7. 当前统一返回约定
 

@@ -146,7 +146,6 @@ class ManagementActionService:
                     "type": "object",
                     "properties": {
                         "providerId": {"type": "string"},
-                        "profileId": {"type": "string"},
                     },
                 },
             ),

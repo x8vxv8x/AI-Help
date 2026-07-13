@@ -8,12 +8,10 @@ from ...shared import settings
 
 
 class ServiceControlService:
-    def __init__(self, sandbox: object) -> None:
-        self.sandbox = sandbox
+    def __init__(self, execution: object) -> None:
+        self.execution = execution
 
     def list_services(self, memory_status: dict[str, object] | None = None) -> list[dict[str, object]]:
-        memory_status = memory_status or {}
-        profiles = self.list_profiles()
         return [
             {
                 "id": "backend_api",
@@ -32,7 +30,7 @@ class ServiceControlService:
                 "status": "ready",
                 "healthy": True,
                 "driver": "local-subprocess",
-                "availableProfiles": [item["id"] for item in profiles],
+                "workspacesDir": str(settings.workspaces_dir),
                 "supportedActions": [],
             },
             {
@@ -150,12 +148,6 @@ class ServiceControlService:
             "ok": all(bool(item.get("healthy")) for item in services if item.get("status") != "disabled"),
             "services": services,
         }
-
-    def list_profiles(self) -> list[dict[str, object]]:
-        return self.sandbox.list_profiles()
-
-    def sandbox_status(self) -> dict[str, object]:
-        return self.sandbox.describe()
 
     def paths_snapshot(self) -> dict[str, str]:
         return {

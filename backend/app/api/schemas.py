@@ -19,8 +19,6 @@ class DashboardResponse(BaseModel):
     generatedSkills: list[dict[str, Any]]
     publishedSkills: list[dict[str, Any]]
     providers: list[dict[str, Any]]
-    profiles: list[dict[str, Any]]
-    sandbox: dict[str, Any]
     services: list[dict[str, Any]]
     skills: list[dict[str, Any]]
     toolContracts: list[dict[str, Any]]
@@ -35,7 +33,6 @@ class DashboardResponse(BaseModel):
     taskGraphs: list[dict[str, Any]]
     proposals: list[dict[str, Any]]
     pendingHostBridge: list[dict[str, Any]]
-    chatAccess: dict[str, Any]
     externalSkills: list[dict[str, Any]]
     toolApprovalRequests: list[dict[str, Any]]
 
